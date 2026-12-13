@@ -14,7 +14,7 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>합성몬: 낮과 밤</title>
-<meta name="claude:search" content="휴대용 게임기 모양의 몬스터 수집 RPG입니다. 마을과 초원, 해변, 동굴, 설산, 화산을 돌아다니며 오리지널 몬스터를 잡고 진화시키고, 두 마리를 합성해 새 몬스터를 만듭니다. 시간대와 날씨를 테마로 한 체육관 관장 6명과 보름달·주간 보스 레이드가 있습니다. 방향 패드와 A/B 버튼으로 조작하는 레트로 몬스터 배틀 게임입니다.">
+<meta name="claude:search" content="휴대용 게임기 모양의 몬스터 수집 RPG입니다. 섬 곳곳을 돌아다니며 오리지널 몬스터를 잡고 진화시키고, 두 마리를 합성해 시간대에 따라 해의 모습이나 달의 모습이 되는 새 몬스터를 만들고 다시 나눌 수도 있습니다. 시간대와 날씨를 테마로 한 관장, 보름달 레이드, 시계탑 던전, 오늘의 미션, 저장 칸끼리 몬스터 교환이 있습니다. 방향 패드와 A/B 버튼으로 조작하는 레트로 몬스터 배틀 게임입니다.">
 <style>
 :root{--bg:#1d2029;--ink:#22252b;--panel:#f6f2e3;--edge:#383d48}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -116,6 +116,15 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui
 .nick{font:inherit;font-size:18px;padding:10px;border:2px solid #3a3f4a;border-radius:8px;grid-column:1/-1;width:100%}
 .opt small.hi{color:#b4630b;font-weight:800}
 .mon.sh img{filter:hue-rotate(140deg) saturate(1.35) brightness(1.05)}
+.mon.f-sun{filter:drop-shadow(0 0 4px #ffb02e) drop-shadow(0 0 1px #ffe08a)}
+.mon.f-moon{filter:drop-shadow(0 0 4px #6f86ff) drop-shadow(0 0 1px #cdd6ff)}
+.mon.aw{animation:awg 1.6s ease-in-out infinite}
+@keyframes awg{0%,100%{filter:drop-shadow(0 0 3px #ff4d6d) drop-shadow(0 0 1px #ffd0e0)}50%{filter:drop-shadow(0 0 10px #ff4d6d) drop-shadow(0 0 3px #fff0a0)}}
+.mon.forced img{filter:grayscale(1) brightness(.75) contrast(1.1)}.mon.forced .tint{display:none}
+.mon.forced::before{content:'⛓';position:absolute;left:-4%;top:-6%;font-size:14px;z-index:2}.bmon .mon.forced::before{font-size:26px}
+.mon.sil img{filter:brightness(0) opacity(.55)}.mon.sil .tint{display:none}
+.rcp{display:grid;grid-template-columns:46px 1fr;gap:4px 8px;align-items:center;margin-top:6px}.rcp .mon{width:46px;height:46px}.rcp small{color:var(--dim,#777)}
+.misl{margin-top:6px}.misl div{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px dashed #ccc}.misl .ok{color:#2a8a3a;font-weight:800}
 .mon.sh::after{content:'✨';position:absolute;right:-4%;top:-6%;font-size:14px}
 .bmon .mon.sh::after{font-size:28px;animation:bl 1s infinite}
 #msg .dim,.dim{color:#6a6d75;font-size:13px}#msg .tip{font-size:13px;color:#555a64;margin-top:3px}
@@ -238,19 +247,29 @@ const headOf=m=>m.h||{l:m.l,s:m.s};
 const lname=(l,s)=>L[l].n[s-1];
 // 전용 그림이 있는 합성 조합 (순서 무관). art: 그림 파일이 준비되면 true
 const FUSE={'0_1':{n:'온천너구리',art:1},'1_2':{n:'연잎물범',art:1},'0_2':{n:'단풍곰',art:1},'3_6':{n:'찌릿박쥐',art:1},'5_11':{n:'눈꽃사자',art:1},'4_7':{n:'등불묘',art:1},'10_13':{n:'용암딜로',art:1},'3_12':{n:'오로라부엉',art:1}};
+const COMBO_L=[['불','물','증기폭발'],['불','풀','들불'],['불','전기','플라즈마'],['불','빛','태양불꽃'],['불','어둠','도깨비불'],['불','얼음','서리불꽃'],['불','땅','용암분출'],
+ ['물','풀','연꽃비'],['물','전기','번개해류'],['물','빛','무지개물결'],['물','어둠','심해소용돌이'],['물','얼음','빙하해일'],['물','땅','진흙파도'],
+ ['풀','전기','번개덩굴'],['풀','빛','꽃잎광선'],['풀','어둠','가시그림자'],['풀','얼음','서리꽃'],['풀','땅','대지의뿌리'],
+ ['전기','빛','별똥번개'],['전기','어둠','먹구름번개'],['전기','얼음','오로라번개'],['전기','땅','자석지진'],
+ ['빛','어둠','새벽섬광'],['빛','얼음','다이아몬드빛'],['빛','땅','황금모래'],['어둠','얼음','밤서리'],['어둠','땅','그림자늪'],['얼음','땅','빙하지진']];
+const ckey=(a,b)=>[a,b].sort().join('_');const COMBO={};
+for(const [a,b,n] of COMBO_L){COMBO[ckey(a,b)]=n;MV[n]={t:a,t2:b,p:75,pp:10,combo:1};}
+const FORM={sun:{i:'☀',n:'해의 모습',c:'#f2a51a',ph:['morning','day'],w:'아침·낮'},moon:{i:'🌙',n:'달의 모습',c:'#5a6fd6',ph:['evening','night'],w:'저녁·밤'}};
+const formNow=()=>['morning','day'].includes(realPhase())?'sun':'moon';
 const fkey=m=>m.h?[m.h.l,m.l].sort((a,b)=>a-b).join('_'):'';
 const fspec=m=>FUSE[fkey(m)];
 const mName=m=>m.nick?m.nick:fspec(m)?fspec(m).n:m.h?lname(m.h.l,m.h.s).slice(0,2)+lname(m.l,m.s).slice(-1):lname(m.l,m.s);
+function comboOf(m){if(!m||!m.h)return null;const ts=mTypes(m);return ts.length>1?COMBO[ckey(ts[0],ts[1])]:null;}
 function mTypes(m){if(!m.h)return L[m.l].t;const a=L[m.h.l].t[0],b=L[m.l].t[0];return a===b?[a]:[a,b];}
 const lbase=(l,s)=>L[l].b.map(v=>v*SM[s-1]);
 function baseOf(m){let b=lbase(m.l,m.s);if(m.h){const h=lbase(m.h.l,m.h.s);b=b.map((v,i)=>(v+h[i])/2);}if(m.boss)b=b.map(v=>v*1.15);return b;}
-function stats(m){const b=baseOf(m),L_=m.lv;const s={maxhp:Math.floor(b[0]*2*L_/100)+L_+10,atk:Math.floor(b[1]*2*L_/100)+5,def:Math.floor(b[2]*2*L_/100)+5,spd:Math.floor(b[3]*2*L_/100)+5};if(m.boss)s.maxhp*=SET.easy?3:4;return s;}
-function mMoves(m){if(L[m.l].boss==='god')return['하루의 종소리','반짝빔','그림자발톱',m.lv>=24?'햇살폭발':'밤의장막'];const ts=mTypes(m),l=['박치기',MV1[ts[0]]];if(ts[1])l.push(MV1[ts[1]]);if(m.lv>=18)l.push(MV2[ts[0]]);if(ts[1]&&m.lv>=24)l.push(MV2[ts[1]]);while(l.length>4)l.shift();return l;}
+function stats(m){const b=baseOf(m),L_=m.lv;const s={maxhp:Math.floor(b[0]*2*L_/100)+L_+10,atk:Math.floor(b[1]*2*L_/100)+5,def:Math.floor(b[2]*2*L_/100)+5,spd:Math.floor(b[3]*2*L_/100)+5};if(m.boss)s.maxhp*=SET.easy?3:4;if(m.aw){s.maxhp=Math.floor(s.maxhp*1.1);s.atk=Math.floor(s.atk*1.12);s.def=Math.floor(s.def*1.1);s.spd=Math.floor(s.spd*1.1);}return s;}
+function mMoves(m){if(L[m.l].boss==='god')return['하루의 종소리','반짝빔','그림자발톱',m.lv>=24?'햇살폭발':'밤의장막'];const ts=mTypes(m),l=['박치기',MV1[ts[0]]];if(ts[1])l.push(MV1[ts[1]]);const cb=comboOf(m);if(cb)l.push(cb);if(m.lv>=18)l.push(MV2[ts[0]]);if(ts[1]&&m.lv>=24)l.push(MV2[ts[1]]);while(l.length>4)l.shift();return l;}
 const stageFor=(l,lv)=>1+(L[l].evo||[]).filter(x=>lv>=x).length;
 function mk(l,lv,s){const m={l,s:s||stageFor(l,lv),lv,exp:0,h:null};m.hp=stats(m).maxhp;return m;}
 const need=L_=>L_*12;
 const tChip=t=>`<span class="t" style="background:${TYPE_C[t]}">${t}</span>`;
-const tChips=m=>mTypes(m).map(tChip).join('');
+const tChips=m=>mTypes(m).map(tChip).join('')+(m.f&&FORM[m.f]?`<span class="t" style="background:${FORM[m.f].c}">${FORM[m.f].i}</span>`:'')+(m.aw?'<span class="t" style="background:#d23a5a">✦각성</span>':'')+(m.forced?'<span class="t" style="background:#555">⛓</span>':'');
 
 // 그림
 const phCache={};
@@ -264,7 +283,7 @@ function ph(l,s){const k=l+'_'+s;if(phCache[k])return phCache[k];const t=L[l].t,
  `<text x="100" y="${cy+r*.62}" text-anchor="middle" font-size="${r*.42}" font-weight="900" font-family="sans-serif" fill="#fff" stroke="#2a2230" stroke-width="3" paint-order="stroke">?</text></svg>`;
  return phCache[k]='data:image/svg+xml,'+encodeURIComponent(svg);}
 const imgURL=(l,s)=>(L[l].art||0)>=s?`img/${l}_${s}.webp`:ph(l,s);
-function monHTML(m,cls=''){const fs=fspec(m);if(m.shiny)cls+=' sh';if(fs&&fs.art){const c=TYPE_C[L[m.h.l].t[0]];return `<span class="mon fz ${cls}" style="--au:${c}"><img src="img/f_${fkey(m)}.webp" alt=""></span>`;}const u=imgURL(m.l,m.s);if(!m.h)return `<span class="mon ${cls}"><img src="${u}" alt=""></span>`;
+function monHTML(m,cls=''){const fs=fspec(m);if(m.shiny)cls+=' sh';if(m.f)cls+=' f-'+m.f;if(m.aw)cls+=' aw';if(m.forced)cls+=' forced';if(fs&&fs.art){const c=TYPE_C[L[m.h.l].t[0]];return `<span class="mon fz ${cls}" style="--au:${c}"><img src="img/f_${fkey(m)}.webp" alt=""></span>`;}const u=imgURL(m.l,m.s);if(!m.h)return `<span class="mon ${cls}"><img src="${u}" alt=""></span>`;
  const c=TYPE_C[L[m.h.l].t[0]];return `<span class="mon fz ${cls}" style="--au:${c}"><img src="${u}" alt=""><i class="tint" style="background:${c};-webkit-mask-image:url('${u}');mask-image:url('${u}')"></i></span>`;}
 
 /* ================= 지도 ================= */
@@ -497,6 +516,37 @@ Object.assign(MAPS,{
   exits:[[19,6,'snow',1,9],[19,7,'snow',1,10]],
   enc:[[11,()=>3],[12,()=>2],[9,()=>2],[10,()=>2]]}
 });
+Object.assign(MAPS,{
+ tower:{name:'하루 시계탑',theme:'tower',lv:[34,42],fz:.22,rows:[
+"TTTTTTTTT>>TTTTTTTTT",
+"T,,,,,,,,..,,,,,,,$T",
+"T,TT,,TT,..,TT,,TT,T",
+"T,TT,,TT,..,TT,,TT,T",
+"T,,,,,,,,..,,,,,,,,T",
+"TTTT,,TTTTTTTT,,TTTT",
+"T,,,,,,,,,,,,,,,,,,T",
+"T,,TTTT,,,,,,TTTT,,T",
+"T,,,,,,,,..,,,,,,,,T",
+"TTTTTT,,,..,,,TTTTTT",
+"T$,,,,,,,..,,,,,,,,T",
+"T,,TT,,,,..,,,,TT,,T",
+"T,,,,,,,,..,,,,,,,,T",
+"TTTTTTTTT>>TTTTTTTTT"],
+  exits:[[9,13,'town1',9,13],[10,13,'town1',10,13],[9,0,'tower2',9,8],[10,0,'tower2',10,8]],
+  enc:[[0,()=>1],[1,()=>1],[2,()=>1],[3,()=>2],[4,p=>p==='night'||p==='evening'?3:1],[5,p=>p==='day'||p==='morning'?3:1],[6,()=>2],[7,()=>2],[8,()=>1],[9,()=>1],[10,()=>1],[11,()=>1],[12,()=>1],[13,()=>1],[14,()=>2],[23,()=>1],[24,()=>1]]},
+ tower2:{name:'시계탑 꼭대기',theme:'tower',rows:[
+"TTTTTTTTTTTTTTTTTTTT",
+"TTT.....TC,T.....TTT",
+"T....$...,,...$....T",
+"T..T.....,,.....T..T",
+"T........,,........T",
+"T........,,........T",
+"T..T.....,,.....T..T",
+"T........,,........T",
+"T........,,........T",
+"TTTTTTTTT>>TTTTTTTTT"],
+  exits:[[9,9,'tower',9,1],[10,9,'tower',10,1]]}
+});
 for(const k in MAPS){const m=MAPS[k];m.w=Math.max(...m.rows.map(r=>r.length));m.rows=m.rows.map(r=>r.padEnd(m.w,'T'));m.h=m.rows.length;}
 const GYMS=[
  {name:'새벽',title:'아침의 관장',env:{phase:'morning',weather:'맑음'},team:[[4,9],[2,10],[5,12]],hi:'안녕! 나는 빵집의 새벽이야. 시계가 멈춘 뒤로 해가 늦게 떠서 빵이 잘 안 부풀어… 네 실력을 보여 주면 시계 조각을 줄게!',win:'와, 대단해! 이게 첫 번째 시계 조각이야. 참, 요즘 밤마다 검은 망토를 두른 애들이 돌아다니더라. 조심해!'},
@@ -517,6 +567,8 @@ const exitAt=(x,y)=>(map().exits||[]).find(e=>e[0]===x&&e[1]===y);
 /* ================= 상태 ================= */
 let G=null,mode='title',busy=false,B=null,frame=0,trans=0,flashUntil=0,fuseFlash=0,lastRaid='';
 const P={moving:false,t:0,dx:0,dy:0,step:0};
+const FOL={map:null,x:0,y:0,ox:0,oy:0};
+function folMove(x,y){if(FOL.map!==G.map){Object.assign(FOL,{map:G.map,x,y,ox:x,oy:y});return;}FOL.ox=FOL.x;FOL.oy=FOL.y;FOL.x=x;FOL.y=y;}
 const held=[];const input={handler:null};
 const SKEY='hapseongmon-v2';
 const SET={walk:'slow',msg:'slow',easy:true,tts:false,limit:0};
@@ -536,7 +588,7 @@ const dexCount=()=>Object.keys(G.dex).length,fdexCount=()=>Object.keys(G.fdex).l
 const day=()=>Math.floor(G.time/1440)+1,hour=()=>Math.floor(G.time/60)%24;
 function realPhase(){const h=hour();if(h>=5&&h<8)return'morning';if(h>=8&&h<17)return'day';if(h>=17&&h<20)return'evening';return'night';}
 const phase=()=>B&&B.env?B.env.phase:realPhase();
-function weather(){if(B&&B.env)return B.env.weather;const t=map().theme,w=G.weather;if(t==='cave')return'없음';if(t==='ice')return'눈';if(t==='snow'&&(w==='비'||w==='폭풍'))return'눈';return w;}
+function weather(){if(B&&B.env)return B.env.weather;const t=map().theme,w=G.weather;if(t==='cave'||t==='tower')return'없음';if(t==='ice')return'눈';if(t==='snow'&&(w==='비'||w==='폭풍'))return'눈';return w;}
 function timeMult(t){const p=phase();if(p==='night'){if(t==='어둠')return 1.25;if(t==='빛')return .8;}if(p==='day'||p==='morning'){if(t==='빛')return 1.25;if(t==='어둠')return .8;}return 1;}
 const clock=()=>`${day()}일차 ${String(hour()).padStart(2,'0')}:${String(G.time%60).padStart(2,'0')}`;
 function boostText(){const m=WEA[weather()].m,up=[],dn=[];for(const t in m)(m[t]>1?up:dn).push(t);const p=phase();if(p==='night'){up.push('어둠');dn.push('빛');}else if(p!=='evening'){up.push('빛');dn.push('어둠');}return (up.length?up.join('·')+'↑ ':'')+(dn.length?dn.join('·')+'↓':'');}
@@ -607,17 +659,18 @@ function updWorld(dt){
  const d=held[held.length-1];if(!d)return;
  if(d!==G.dir){G.dir=d;P.turnAt=performance.now();return;}if(performance.now()-(P.turnAt||0)<140)return;
  const [dx,dy]=DIRS[d],nx=G.px+dx,ny=G.py+dy,c=tileAt(nx,ny);
- if('HF1234567Ab'.includes(c)){bump(c);return;}
+ if('HF1234567AbC'.includes(c)){bump(c);return;}
  const ex=exitAt(nx,ny);
  if(ex&&ex[5]&&G.badges.length<ex[5]){run(async()=>{await say(`경비원: 이 앞은 위험해! 배지를 <b>${ex[5]}개</b> 이상 모은 트레이너만 지나갈 수 있어. (지금 ${G.badges.length}개)`);});return;}
  const surfable=c==='~'&&map().theme!=='volcano';
  if(surfable&&!G.surf){run(()=>askSurf(nx,ny));return;}
- if(walk(c)||(surfable&&G.surf)){if(walk(c))G.surf=false;G.px=nx;G.py=ny;P.moving=true;P.dx=dx;P.dy=dy;P.t=0;P.step^=1;}
+ if(walk(c)||(surfable&&G.surf)){if(walk(c))G.surf=false;if(G.surf)FOL.map=null;else folMove(G.px,G.py);G.px=nx;G.py=ny;P.moving=true;P.dx=dx;P.dy=dy;P.t=0;P.step^=1;}
 }
-function bump(c){if(c==='b'){run(boat);return;}sfx('door');if(c==='H')run(shelter);else if(c==='F')run(lab);else if(c==='A')run(altar);else run(()=>gym(+c-1));}
+function bump(c){if(c==='b'){run(boat);return;}if(c==='C'){run(clockHeart);return;}sfx('door');if(c==='H')run(shelter);else if(c==='F')run(lab);else if(c==='A')run(altar);else run(()=>gym(+c-1));}
 function interact(){const [dx,dy]=DIRS[G.dir],c=tileAt(G.px+dx,G.py+dy);
- if('HF1234567Ab'.includes(c))bump(c);else if(c==='~'&&map().theme!=='volcano'&&!G.surf)run(()=>askSurf(G.px+dx,G.py+dy));else if(c==='~')toast('용암이 부글부글 끓고 있다…');}
-async function checkEvos(){for(const m of [...G.party]){if(canEvo(m)&&evoOK(m))await evolve(m,false,true);}}
+ if(SET.follow!==false&&FOL.map===G.map&&!G.surf&&FOL.x===G.px+dx&&FOL.y===G.py+dy&&G.party.length){run(()=>pet(G.party[0]));return;}
+ if('HF1234567AbC'.includes(c))bump(c);else if(c==='~'&&map().theme!=='volcano'&&!G.surf)run(()=>askSurf(G.px+dx,G.py+dy));else if(c==='~')toast('용암이 부글부글 끓고 있다…');}
+async function checkEvos(){for(const m of [...G.party]){if(canEvo(m)&&evoOK(m))await evolve(m,false,true);else if(canAwake(m))await awaken(m,false,true);}}
 const evoReady=()=>G.party.some(m=>canEvo(m)&&evoOK(m)&&evoCond(m));
 function onStep(){const p0=realPhase(),w0=G.weather;if(map().enc)G.time+=3;G.wSteps=(G.wSteps||0)+1;const p1=realPhase();
  if(p0!==p1)toast({morning:'아침이 밝았다',day:'낮이 되었다 · 빛 타입 강화',evening:'저녁이 되었다',night:'밤이 되었다 · 어둠 몬스터가 깨어난다'}[p1],3800);
@@ -633,7 +686,8 @@ function onStep(){const p0=realPhase(),w0=G.weather;if(map().enc)G.time+=3;G.wSt
  else if((c===','||c===';')&&map().enc&&Math.random()<.1){G.flags.firstGrass=1;run(encounter);}
  else idleBox();
 }
-async function warp(to,x,y){sfx('door');trans=performance.now();await sleep(300);G.map=to;G.px=x;G.py=y;G.surf=tileAt(x,y)==='~';if(to==='isle')G.flags.isle=1;await sleep(250);trans=0;toast(MAPS[to].name,1600);save();
+async function warp(to,x,y){sfx('door');trans=performance.now();await sleep(300);G.map=to;FOL.map=null;G.px=x;G.py=y;G.surf=tileAt(x,y)==='~';if(to==='isle')G.flags.isle=1;await sleep(250);trans=0;toast(MAPS[to].name,1600);save();
+ if(to==='tower2'){G.flags.tower2=1;await noxRival();await checkStickers();}
  if(to==='town2'&&!G.flags.nox1)await noxEvent(0);else if(to==='town3'&&!G.flags.nox2)await noxEvent(1);}
 function pick(list){let t=list.reduce((a,c)=>a+c.w,0),r=Math.random()*t;for(const c of list){if((r-=c.w)<=0)return c.l;}return list[0].l;}
 async function encounter(water){
@@ -641,7 +695,8 @@ async function encounter(water){
  const mp=map(),p=phase(),w=weather();let list=(water?mp.wenc:mp.enc).map(([l,f])=>({l,w:f(p,w)})).filter(c=>c.w>0);if(!list.length)list=[{l:(water?mp.wenc:mp.enc)[0][0],w:1}];
  const a=pick(list),LV=water&&mp.wlv?mp.wlv:mp.lv;let lv=rnd(LV[0],LV[1])+(p==='night'?1:0);if(SET.easy)lv=Math.max(2,lv-1);
  let e=mk(a,lv);if(Math.random()<1/48){e.shiny=1;G.stats.shiny++;}
- if(G.weather==='폭풍'&&Math.random()<.18&&list.length>1){let b;let n=0;do{b=pick(list);}while(b===a&&++n<20);if(b!==a){const h=mk(b,lv);e.h={l:h.l,s:h.s};e.lv=lv+1;e.hp=stats(e).maxhp;}}
+ if(G.weather==='폭풍'&&Math.random()<.18&&list.length>1){let b;let n=0;do{b=pick(list);}while(b===a&&++n<20);if(b!==a){const h=mk(b,lv);e.h={l:h.l,s:h.s};e.f=formNow();e.lv=lv+1;e.hp=stats(e).maxhp;}}
+ if(mp.fz&&!e.h&&Math.random()<mp.fz&&list.length>1){let b,n=0;do{b=pick(list);}while(b===a&&++n<20);if(b!==a){e=mk(a,lv,1);e.h={l:b,s:1};e.f=formNow();e.hp=stats(e).maxhp;}}
  sfx('enc');trans=performance.now();await sleep(600);trans=0;
  await battle([e],{});}
 
@@ -655,16 +710,19 @@ function updPanels(){if(!B)return;setPanel(epEl,E(),false);setPanel(ppEl,cur(),t
 function renderMon(side){const el=side==='e'?emonEl:pmonEl,m=side==='e'?E():cur();el.innerHTML=monHTML(m);el.classList.remove('faint','gone','hit');el.classList.toggle('boss',side==='e'&&!!m.boss);}
 async function enterMon(side){const el=side==='e'?emonEl:pmonEl;renderMon(side);cry(side==='e'?E():cur());el.classList.add(side==='e'?'enterE':'enterP');void el.offsetWidth;el.classList.remove('enterE','enterP');await sleep(350);}
 function anim(side,cls){const el=side==='e'?emonEl:pmonEl;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);if(cls==='hit')setTimeout(()=>el.classList.remove('hit'),460);}
-function calcDmg(a,d,mv){const M=MV[mv],sa=stats(a),sd=stats(d),ta=mTypes(a),td=mTypes(d);let mult=1,e=1;const boost=[];
+function typeEff(t,d){let e=1;mTypes(d).forEach(x=>{e*=(EFF[t][x]??1);});return e*(WEA[weather()].m[t]??1)*timeMult(t);}
+function mvT(mv,d){const M=MV[mv];if(!M.t2)return M;return {...M,t:typeEff(M.t2,d)>typeEff(M.t,d)?M.t2:M.t};}
+function calcDmg(a,d,mv){const M=mvT(mv,d),sa=stats(a),sd=stats(d),ta=mTypes(a),td=mTypes(d);let mult=1,e=1;const boost=[];
  if(M.t){if(ta.includes(M.t))mult*=1.25;td.forEach(t=>{e*=(EFF[M.t][t]??1);});mult*=e;
   const god=L[a.l].boss==='god',w=weather();let wm=WEA[w].m[M.t]??1;if(god&&wm<1)wm=1;if(wm!==1){mult*=wm;boost.push(`${w} ${wm>1?'덕에 위력↑':'때문에 위력↓'}`);}
   let tm=timeMult(M.t);if(god&&tm<1)tm=1;if(tm!==1){mult*=tm;boost.push(`${PK[phase()]}의 기운 ${tm>1?'↑':'↓'}`);}}
+ if(a.f&&FORM[a.f]&&FORM[a.f].ph.includes(phase())){mult*=1.15;boost.push(`${FORM[a.f].n} ↑`);}
  const crit=Math.random()<1/16;if(crit)mult*=1.5;
  const dmg=Math.max(1,Math.floor(((2*a.lv/5+2)*M.p*sa.atk/sd.def/50+2)*mult*(.85+Math.random()*.15)));
  return{dmg,e,crit,boost};}
-function effOf(mv,d){const M=MV[mv];if(!M.t)return 1;let e=1;mTypes(d).forEach(t=>{e*=(EFF[M.t][t]??1);});return e*(WEA[weather()].m[M.t]??1)*timeMult(M.t);}
+function effOf(mv,d){const M=mvT(mv,d);if(!M.t)return 1;let e=1;mTypes(d).forEach(t=>{e*=(EFF[M.t][t]??1);});return e*(WEA[weather()].m[M.t]??1)*timeMult(M.t);}
 function aiMove(e,m){const smart=B.o.trainer||B.o.raid;let best=null,bs=-1;const ok=usable(e);if(!ok.length)return'발버둥';for(const mv of ok){const s=MV[mv].p*effOf(mv,m)*(mTypes(e).includes(MV[mv].t)?1.25:1)*(smart?(.9+Math.random()*.2):(.6+Math.random()*.8));if(s>bs){bs=s;best=mv;}}return best;}
-function moveLabel(mv,d){const M=MV[mv],x=effOf(mv,d);const tag=M.t?tChip(M.t):'<span class="t" style="background:#888">보통</span>';
+function moveLabel(mv,d){const M=MV[mv],x=effOf(mv,d);const tag=M.t2?'💞'+tChip(M.t)+tChip(M.t2):M.t?tChip(M.t):'<span class="t" style="background:#888">보통</span>';
  const hint=x>=1.9?'<small class="hi">⭐ 아주 좋아요</small>':x>1.05?'<small class="hi">👍 좋아요</small>':x<.95?'<small>😓 별로예요</small>':'';return `${tag}<b>${mv}</b> <small>${getPP(cur(),mv)}/${MV[mv].pp}</small> ${hint}`;}
 async function attack(att,def,mv,isP){const nm=isP?mName(att):eName(),M=MV[mv];usePP(att,mv);
  const acc=(weather()==='안개'&&M.t!=='어둠')?.8:.95;
@@ -672,12 +730,20 @@ async function attack(att,def,mv,isP){const nm=isP?mName(att):eName(),M=MV[mv];u
  const r=calcDmg(att,def,mv);
  B.flash={c:M.t?TYPE_C[M.t]:'#ffffff',t:performance.now()};anim(isP?'e':'p','hit');sfx(r.e>=2?'super':'hit');
  await sleep(240);let endure=false;if(!isP&&def.hp>1&&def.hp-r.dmg<=0&&Math.random()<(def.fr||0)/200){def.hp=1;endure=true;}else def.hp=Math.max(0,def.hp-r.dmg);updPanels();
- let t=`${nm}의 ${mv}!`;if(r.crit)t+=' 급소에 맞았다!';if(r.e>=2)t+=' 효과가 굉장했다!';else if(r.e<1)t+=' 효과가 별로인 듯하다…';
+ if(isP&&M.combo)G.stats.combo++;if(isP&&r.e>=2)misEvent('super');
+ let t=`${M.combo?'💞 합체기! ':''}${nm}의 ${mv}!`;if(r.crit)t+=' 급소에 맞았다!';if(r.e>=2)t+=' 효과가 굉장했다!';else if(r.e<1)t+=' 효과가 별로인 듯하다…';
  if(r.boost.length)t+=` <span class="boost">(${r.boost.join(', ')})</span>`;
  if(endure)t+=`<br>💗 ${josa(mName(def),'은는')} 트레이너를 위해 꾹 버텼다!`;
  if(mv==='발버둥'){const rc=Math.max(1,Math.floor(stats(att).maxhp/8));att.hp=Math.max(1,att.hp-rc);updPanels();t+=`<br>${josa(nm,'은는')} 힘을 너무 써서 조금 지쳤다…`;}
  await sayT(t,1150);}
-async function evolve(m,inBattle,quiet){if(m.h)return;const ev=(L[m.l].evo||[])[m.s-1];if(!ev||m.lv<ev)return;
+const canAwake=m=>!!m.h&&!m.aw&&!m.forced&&m.lv>=30&&(m.fr||0)>=80;
+async function awaken(m,inBattle,quiet){if(!m.h||m.aw||m.forced||m.lv<30)return;
+ if((m.fr||0)<80){if(!quiet&&m.lv===30)await say(`${josa(mName(m),'은는')} 몸 안에서 두 마음이 반짝였다… <span class="dim">친밀도가 ♥♥♥♥가 되면 각성할 것 같아요! (쓰다듬기·간식)</span>`);return;}
+ const oldMax=stats(m).maxhp;jingle('evolve');
+ if(inBattle&&B&&cur()===m){anim('p','evo');await sleep(800);m.aw=1;renderMon('p');await sleep(600);}else{fuseFlash=performance.now();await sleep(900);m.aw=1;}
+ m.hp+=stats(m).maxhp-oldMax;if(inBattle)updPanels();G.stats.awake++;
+ await say(`${monHTML(m,'big')}두 마음이 완전히 하나가 되었다! ${josa(mName(m),'이가')} <b>✦각성</b>했다! <span class="boost">(능력치 ↑ · 빛나는 오라)</span>`);}
+async function evolve(m,inBattle,quiet){if(m.h){await awaken(m,inBattle,quiet);return;}const ev=(L[m.l].evo||[])[m.s-1];if(!ev||m.lv<ev)return;
  if(!evoOK(m)){if(!quiet)await say(`${josa(mName(m),'은는')} 몸이 살짝 빛났지만… ${evoHint(m)}`);return;}
  const old=mName(m);const c=await choose(['진화시킨다!','멈춘다 (나중에 다시)'],`어라…? ${old}의 모습이…!`,{cols:2});if(c!==0){await sayT(`${josa(old,'은는')} 진화하지 않았다.`,900);return;}
  const oldMax=stats(m).maxhp;jingle('evolve');
@@ -686,7 +752,7 @@ async function evolve(m,inBattle,quiet){if(m.h)return;const ev=(L[m.l].evo||[])[
  m.hp+=stats(m).maxhp-oldMax;restorePP(m);G.stats.evo++;if(inBattle)updPanels();
  const nw=reg(m);
  await say(`${monHTML(m,'big')}축하해! ${josa(old,'은는')} <b>${mName(m)}</b>(으)로 진화했다!${nw?' <span class="boost">(도감 등록)</span>':''}`);}
-async function levelUp(m,inBattle){const before=mMoves(m);m.lv++;m.hp=stats(m).maxhp;restorePP(m);if(inBattle)updPanels();
+async function levelUp(m,inBattle){const before=mMoves(m);m.lv++;misEvent('lvup');m.hp=stats(m).maxhp;restorePP(m);if(inBattle)updPanels();
  sfx('lvup');await sayT(`${josa(mName(m),'은는')} 레벨 ${m.lv}이 되었다! <span class="boost">(체력과 기술 횟수가 가득 찼다)</span>`,1100);
  for(const mv of mMoves(m))if(!before.includes(mv))await say(`${josa(mName(m),'은는')} 새 기술 <b>${mv}</b>을(를) 배웠다!`);
  await evolve(m,inBattle);}
@@ -715,7 +781,7 @@ async function throwBall(kind){const e=E(),s=stats(e);G.items[kind]--;const bn=k
  let r=.12+.55*(1-e.hp/s.maxhp*.8);if(e.h)r*=.75;if(kind==='moon')r*=2.2;if(B.o.raid)r*=B.o.raid.kind==='epic'?.2:B.o.raid.kind==='story'?.45:.3;if(B.o.myth)r*=.35;if(SET.easy)r*=1.3;r=clamp(r,.02,.97);const per=Math.pow(r,1/3);
  B.ball=performance.now();B.ballMoon=kind==='moon';emonEl.classList.add('gone');
  for(let i=0;i<3;i++){sfx('shake');await say('흔들'+'…흔들'.repeat(i),650);if(Math.random()>per){B.ball=0;emonEl.classList.remove('gone');await sayT(['앗, 바로 빠져나왔다!','아깝다! 조금만 더!','이런, 거의 잡았는데!'][i],1000);return null;}}
- B.caught=true;jingle('catch');G.stats.catch++;if(realPhase()==='night')G.stats.nightCatch++;if(G.weather==='비')G.stats.rainCatch++;const nm=mName(e);await say(`좋아! ${josa(nm,'을를')} 잡았다!`);
+ B.caught=true;jingle('catch');G.stats.catch++;misEvent('catch',e);if(realPhase()==='night')G.stats.nightCatch++;if(G.weather==='비')G.stats.rainCatch++;const nm=mName(e);await say(`좋아! ${josa(nm,'을를')} 잡았다!`);
  const isNew=reg(e);if(isNew)await say(`${nm}의 정보가 도감에 등록되었다! (${dexCount()}/${DEX_ALL})`);
  const m={...e,exp:0,boss:0};m.hp=Math.min(m.hp,stats(m).maxhp);m.hp=Math.max(1,m.hp);
  if(G.party.length<6)G.party.push(m);else{G.box.push(m);await say(`파티가 가득 차서 ${josa(nm,'은는')} 쉼터 보관함으로 보내졌다.`);}
@@ -748,7 +814,7 @@ async function battle(es,o){
    if(ok){await sayT('무사히 도망쳤다!',800);res='run';}else{await sayT('도망칠 수 없었다!',800);res=await enemyPhase();}}
   if(o.myth&&!res&&E().hp>0){B.turns=(B.turns||0)+1;if(B.turns>=5){emonEl.classList.add('gone');await say(`${josa(mName(E()),'은는')} 눈부신 빛과 함께 사라져 버렸다…! <span class="dim">(오늘은 더 이상 나타나지 않아요)</span>`);res='fled';}else if(B.turns===3)await sayT(`${mName(E())}의 빛이 점점 옅어지고 있다…!`,900);}
  }
- const o2=B.o;if(res==='win')jingle('win');
+ const o2=B.o;if(res==='win'){jingle('win');misEvent('win');}
  if(res==='win'&&o2.trainer&&o2.gym===undefined){G.money+=o2.reward||0;await say(`${o2.lose||o2.trainer.name+': 졌다…'}<br><span class="dim">상금 ${o2.reward||0}원을 받았다.</span>`);}
  if(res==='win'&&o2.trainer&&o2.gym!==undefined){const g=o2.gym,money=200+g*150;G.money+=money;await say(`${o2.trainer.name}: …훌륭해! 내가 졌어.`);
   if(!G.badges.includes(g)){G.badges.push(g);await say(`<b>${o2.trainer.title}의 배지</b> = <b>하루 시계 조각</b>을 받았다! (${G.badges.length}/7) · 상금 ${money}원`);await say(`${o2.trainer.name}: ${GYMS[g].win}`);}
@@ -763,14 +829,16 @@ async function blackout(){await say(SET.easy?'앗, 모두 지쳐 버렸어…':'
  await say(SET.easy?'괜찮아! 쉼터에서 푹 쉬었더니 모두 기운이 났어. 다시 해 보자!':'정신을 차려 보니 쉼터 앞이다. 몬스터들은 회복되었지만 돈을 절반 잃었다.');}
 
 /* ================= 체육관·제단 ================= */
-async function gym(g){const d=GYMS[g];const done=G.badges.includes(g);const [ddx,ddy]=DIRS[G.dir];NPCS=[{who:'g'+g,x:G.px+ddx,y:G.py+ddy,dir:'down',bang:true}];setTimeout(()=>{if(NPCS[0])NPCS[0].bang=false;},700);
+async function gym(g){const d=GYMS[g];const done=G.badges.includes(g);const post=done&&G.flags.ending;const glv=lv=>Math.round((post?Math.max(lv+12,topLv()+1):lv+(done?4:0))*(SET.easy?.85:1));const [ddx,ddy]=DIRS[G.dir];NPCS=[{who:'g'+g,x:G.px+ddx,y:G.py+ddy,dir:'down',bang:true}];setTimeout(()=>{if(NPCS[0])NPCS[0].bang=false;},700);
  await say(`${d.title} <b>${d.name}</b>: ${done?'또 왔구나! 다시 한 판 해 볼까?':d.hi}`);
- const c=await choose([done?'재대결한다':'도전한다!','나중에'],`${d.title} ${d.name}의 팀: ${d.team.length}마리 · 최고 Lv${Math.max(...d.team.map(x=>Math.round(x[1]*(SET.easy?.85:1))))}<br><span class="dim">배틀 중엔 ${PK[d.env.phase]} · ${d.env.weather}로 고정돼요. 도망칠 수 없어요.</span>`,{cols:2});
+ const c=await choose([done?'재대결한다':'도전한다!','나중에'],`${d.title} ${d.name}의 팀: ${d.team.length}마리 · 최고 Lv${Math.max(...d.team.map(x=>glv(x[1])))}<br><span class="dim">배틀 중엔 ${PK[d.env.phase]} · ${josa(d.env.weather,['으로','로'])} 고정돼요. 도망칠 수 없어요.</span>`,{cols:2});
  if(c!==0){NPCS=[];return;}if(!G.party.some(m=>m.hp>0)){NPCS=[];await say('먼저 쉼터에서 몬스터를 회복하자.');return;}
- const team=d.team.map(([l,lv])=>mk(l,Math.round((lv+(done?4:0))*(SET.easy?.85:1))));
+ if(post&&!G.flags['gr'+g]){G.flags['gr'+g]=1;await say(`${d.name}: 하루 시계가 다시 움직인 뒤로 나도 열심히 수련했어. 이번엔 진심이야!`);}
+ const team=d.team.map(([l,lv])=>mk(l,glv(lv)));
  NPCS=[];await battle(team,{who:'g'+g,trainer:{name:d.name,title:d.title},env:d.env,gym:g});}
 async function altar(){const r=raidNow(),s=raidSchedule();
  if(G.flags.ending&&!G.flags.god&&hasMyth3()){if(realPhase()==='morning'){await ritual();return;}await say('세 정령이 제단 앞에서 속삭인다… 낮과 밤이 만나는 <b>새벽(아침)</b>에 다시 오라고. <span class="dim">(쉼터에서 "아침까지" 쉬면 돼요)</span>');return;}
+ if(G.flags.ending){const c=await choose(['🕰️ 시계탑으로 들어간다','🌕 제단 살펴보기','그만'],'제단 아래로 <b>하루 시계탑</b>의 문이 열려 있다…',{cols:1});if(c===0){await warp('tower',9,12);return;}if(c!==1)return;}
  if(main6()&&!G.flags.ending){if(realPhase()==='night'){await ending();return;}await say('하루 시계 조각 6개가 반짝반짝 빛나고 있어… 밤이 되면 무슨 일이 일어날 것 같아! <span class="dim">(쉼터에서 "밤까지" 쉬면 금방이에요)</span>');}
  if(!r||G.raids[r.id]){await say(`달의 제단이 조용하다.<br><span class="dim">🌕 다음 보름달: ${s.moonDay}일차 밤 (${s.moonIn?s.moonIn+'일 뒤':'오늘'}) · ⚠ 이번 레이드: ${s.weekDay}일차</span>${r&&G.raids[r.id]?'<br>이번 레이드는 이미 끝냈다.':''}`);return;}
  const boss=raidBoss(r);
@@ -781,9 +849,9 @@ async function altar(){const r=raidNow(),s=raidSchedule();
 function partyLabel(m){const s=stats(m);return `${monHTML(m,'mini')}<b>${mName(m)}</b> Lv${m.lv} ${tChips(m)} <small>HP ${m.hp}/${s.maxhp}</small>`;}
 async function pickParty(prompt,cancel,exclude=[],filter=()=>true,list=G.party){const o=list.map((m,i)=>({label:(list===G.party&&i===0?'<b class="lead">⭐ 대장</b> ':'')+partyLabel(m),disabled:exclude.includes(i)||!filter(m)}));if(cancel)o.push('↩ 뒤로');const r=await choose(o,prompt,{cancel});return r===list.length?-1:r;}
 async function info(m){const s=stats(m),ev=m.h?0:(L[m.l].evo||[])[m.s-1];
- await say(`${monHTML(m,'big')}<b>${mName(m)}</b> Lv${m.lv} ${tChips(m)}<br><span class="dim">HP ${m.hp}/${s.maxhp} · 공격 ${s.atk} · 방어 ${s.def} · 속도 ${s.spd}<br>경험치 ${m.exp}/${need(m.lv)}${ev?` · Lv${ev}에 진화`:''}${m.h?`<br>머리 ${lname(m.h.l,m.h.s)} + 몸 ${lname(m.l,m.s)}`:''}</span><br>친밀도 ${frText(m)}${m.shiny?' · ✨ 반짝이':''}<br>기술: ${mMoves(m).map(mv=>`${mv} <span class="dim">${getPP(m,mv)}/${MV[mv].pp}</span>`).join(', ')}`);}
+ await say(`${monHTML(m,'big')}<b>${mName(m)}</b> Lv${m.lv} ${tChips(m)}<br><span class="dim">HP ${m.hp}/${s.maxhp} · 공격 ${s.atk} · 방어 ${s.def} · 속도 ${s.spd}<br>경험치 ${m.exp}/${need(m.lv)}${ev?` · Lv${ev}에 진화`:''}${m.h?`<br>머리 ${lname(m.h.l,m.h.s)} + 몸 ${lname(m.l,m.s)}`:''}${m.f&&FORM[m.f]?`<br>${FORM[m.f].i} ${FORM[m.f].n}: ${FORM[m.f].w}에 위력 ↑`:''}${comboOf(m)?`<br>💞 합체기: ${comboOf(m)}`:''}${m.h&&!m.aw&&!m.forced?'<br>✦ Lv30 + 친밀도 ♥♥♥♥이면 각성해요':''}${m.from?`<br>🎁 ${m.from}에게 받은 몬스터`:''}</span><br>친밀도 ${frText(m)}${m.shiny?' · ✨ 반짝이':''}<br>기술: ${mMoves(m).map(mv=>`${mv} <span class="dim">${getPP(m,mv)}/${MV[mv].pp}</span>`).join(', ')}`);}
 async function menu(){
- while(true){const god=G.party.some(m=>L[m.l].boss==='god');const i0=await choose(['🐾 내 몬스터','도감','가방','스티커북','배지·레이드','저장','설정',...(god?['🌅 하루님의 힘']:[]),'닫기'],'메뉴',{cols:3});const i=god&&i0===7?99:(god&&i0===8?7:i0);if(i===99){await godPower();continue;}
+ while(true){const god=G.party.some(m=>L[m.l].boss==='god');const mo=['🐾 내 몬스터','📋 오늘의 미션','도감','가방','스티커북','배지·레이드','저장','설정',...(god?['🌅 하루님의 힘']:[]),'닫기'];const i0=await choose(mo,'메뉴',{cols:3});const i=({'🐾 내 몬스터':0,'도감':1,'가방':2,'스티커북':3,'배지·레이드':4,'저장':5,'설정':6,'🌅 하루님의 힘':99,'📋 오늘의 미션':98})[mo[i0]]??7;if(i===99){await godPower();continue;}if(i===98){await missionView();continue;}
   if(i===0){while(true){const t=await pickParty('🐾 내 몬스터<br><span class="dim">⭐ 대장이 배틀에 제일 먼저 나가요. 몬스터를 누르면 대장으로 정할 수 있어요.</span>',true);if(t<0)break;const m=G.party[t];
     const j=await choose(['정보 보기','💗 쓰다듬기',{label:`🍓 간식 주기 <small>×${G.items.snack}</small>`,disabled:!G.items.snack},'🏷️ 이름 짓기',t===0?{label:'⭐ 지금 대장',disabled:true}:'⭐ 대장으로 정하기',{label:'풀어주기',disabled:G.party.length<=1},'뒤로'],`${monHTML(m,'mini')} <b>${mName(m)}</b> Lv${m.lv}`,{cols:2});
     if(j===0)await info(m);else if(j===1)await pet(m);else if(j===2)await snack(m);else if(j===3)await nickname(m);else if(j===4&&t>0){G.party.unshift(G.party.splice(t,1)[0]);sfx('sel');toast(`⭐ ${josa(mName(m),'이가')} 대장이 됐어요!`);save();}else if(j===5){await releaseMon(G.party,t);save();}}}
@@ -861,7 +929,7 @@ async function dexView(){while(true){let i=await dexGrid();if(i<0)return;
 /* ================= 쉼터 / 합성소 ================= */
 function passTo(h){let next=Math.floor(G.time/1440)*1440+h*60;if(next<=G.time)next+=1440;G.time=next;rollWeather();}
 async function shelter(){G.home=G.map;
- while(true){const i=await choose(['회복하기','시간 보내기','상점','📦 몬스터 바꾸기','저장하기','소문 듣기','나가기'],`${map().name} 쉼터: 어서 와! 무엇을 도와줄까?`,{cols:2});
+ while(true){const i=await choose(['회복하기','시간 보내기','상점','📦 몬스터 바꾸기','저장하기','소문 듣기','🎁 형제 교환소','나가기'],`${map().name} 쉼터: 어서 와! 무엇을 도와줄까?`,{cols:2});
   if(i===0){healAll();await say('몬스터들이 모두 기운을 되찾았다!');}
   else if(i===1){const j=await choose(['아침까지 (06시)','낮까지 (12시)','저녁까지 (17시)','밤까지 (21시)','↩ 뒤로'],'얼마나 쉴까? 몬스터도 함께 회복돼. <span class="dim">(B: 취소)</span>',{cols:2});
    if(j>=0&&j<4){passTo([6,12,17,21][j]);healAll();await say(`푹 쉬었다… ${clock()} · ${PK[realPhase()]} · 날씨 ${WEA[weather()].i} ${weather()}`);await checkEvos();}}
@@ -869,7 +937,25 @@ async function shelter(){G.home=G.map;
   else if(i===3)await storage();
   else if(i===4){save();await say('기록했다!');}
   else if(i===5)await rumor();
+  else if(i===6)await tradeFlow();
   else break;}}
+async function tradeFlow(){
+ const others=[0,1,2].filter(n=>n!==SLOT).map(n=>({n,d:slotData(n)})).filter(x=>x.d);
+ if(!others.length){await say('교환소 아저씨: 이 기기에는 다른 친구의 저장 칸이 없구나. 형제가 다른 칸에서 게임을 시작하면, 여기서 서로 몬스터를 바꿀 수 있단다!');return;}
+ if(!G.flags.tradeIntro){G.flags.tradeIntro=1;await say('교환소 아저씨: 여기선 같은 기기의 다른 칸 친구와 몬스터를 <b>한 마리씩 바꿀</b> 수 있어. 꼭 <b>둘이 같이</b> 화면을 보면서 정하렴!');}
+ const k=await choose([...others.map(x=>({label:`<img class="por" alt="" src="${personURL(x.d.hero||'suho')}"><b>${x.n+1}번 칸 · ${x.d.name||'수호'}</b><br><small>배지 ${(x.d.badges||[]).length}/7 · 몬스터 ${x.d.party.length+(x.d.box||[]).length}마리</small>`})),'↩ 뒤로'],'🎁 누구와 바꿀까?',{cols:1});
+ if(k<0||k>=others.length)return;const o=others[k],od=o.d,on=od.name||'수호';
+ const theirs=[...od.party.map((m,i)=>({m,w:'party',i})),...(od.box||[]).map((m,i)=>({m,w:'box',i}))];
+ const ti=await pickParty(`${on}의 몬스터 중 누구를 받을까?`,true,[],()=>true,theirs.map(x=>x.m));if(ti<0)return;
+ const mi=await pickParty(`${on}에게 누구를 줄까?`,true);if(mi<0)return;
+ const th=theirs[ti],tm=th.m,mm=G.party[mi];
+ const c=await choose(['둘 다 좋대요! 바꾼다','그만둔다'],`${monHTML(mm,'mini')}<b>${mName(mm)}</b> ⇄ ${monHTML(tm,'mini')}<b>${mName(tm)}</b><br><b>${josa(G.name||'수호','과와')}</b> <b>${on}</b> 둘 다 좋다고 했나요?`,{cols:2,def:1});if(c!==0)return;
+ const give={...mm,from:G.name||'수호'},get={...tm,from:on};delete give.pp;delete get.pp;
+ if(th.w==='party')od.party[th.i]=give;else od.box[th.i]=give;od.dex=od.dex||{};od.dex[give.l+'_'+give.s]=1;if(give.h){od.fdex=od.fdex||{};od.fdex[give.h.l+'_'+give.h.s+'_'+give.l+'_'+give.s]=1;}
+ try{localStorage.setItem(skey(o.n),JSON.stringify(od));}catch(e){await say('앗, 교환에 실패했어요.');return;}
+ G.party[mi]=get;reg(get);G.stats.trade++;fuseFlash=performance.now();sfx('heal');cry(get);
+ await say(`${monHTML(get,'big')}🎁 교환 성공! ${josa(on,'이가')} 준 ${josa(mName(get),'이가')} ${G.name||'수호'}의 친구가 되었다! 잘 부탁해!`);
+ await checkStickers();save();}
 async function shop(){
  while(true){const i=await choose([{label:'포획구슬 <small>30원</small>',disabled:G.money<30},{label:'회복약 <small>40원</small>',disabled:G.money<40},{label:'고급회복약 <small>150원</small>',disabled:G.money<150},{label:'🍓 간식 <small>20원</small>',disabled:G.money<20},{label:'🍬 기력 사탕 <small>60원</small>',disabled:G.money<60},'그만'],`상점 · 가진 돈 ${G.money}원 <span class="dim">(구슬 ${G.items.ball} · 약 ${G.items.potion} · 고급약 ${G.items.super} · 간식 ${G.items.snack} · 사탕 ${G.items.candy||0})</span>`,{cols:2});
   if(i===0){G.money-=30;G.items.ball++;}else if(i===1){G.money-=40;G.items.potion++;}else if(i===2){G.money-=150;G.items.super++;}else if(i===3){G.money-=20;G.items.snack++;}else if(i===4){G.money-=60;G.items.candy=(G.items.candy||0)+1;}else break;}}
@@ -895,9 +981,14 @@ async function lab(){
  if(!G.flags.labIntro){G.flags.labIntro=1;
   await say('합성 박사: 어서 와! 여기선 몬스터 두 마리를 하나로 합칠 수 있어.');
   await say('<b>머리</b> 몬스터의 타입 색과 기운이 <b>몸</b> 몬스터에 깃들어서, 두 타입과 기술을 모두 쓰는 새 몬스터가 돼.');
-  await say('몸 쪽은 계속 진화할 수 있어. 재료가 된 두 마리는 하나가 된다는 걸 잊지 마!');}
+  await say('합성한 몬스터는 진화 대신 <b>각성</b>을 하고, 언제든 나에게 오면 <b>다시 둘로 나눌</b> 수도 있단다.');}
  if(!G.flags.labRule){G.flags.labRule=1;await say('합성 박사: 합성은 아무나 할 수 없단다. 두 몬스터 모두 <b>진화하기 전</b>이고 <b>Lv10 이상</b>, 그리고 너와 <b>친밀도 ♥♥♥ 이상</b>으로 마음이 통해야 해.');
-  await say('그리고 한 번 합성한 몬스터는 다시 합성할 수 없어. 태어난 몬스터의 레벨은 두 마리 중 <b>낮은 쪽</b>을 따라가지.');}
+  await say('그리고 합성한 몬스터끼리 또 합성할 수는 없어. 태어난 몬스터의 레벨은 두 마리 중 <b>낮은 쪽</b>을 따라가지.');}
+ if(!G.flags.labV2){G.flags.labV2=1;await say('합성 박사: 새로운 연구 결과야! 합성은 <b>시간</b>에 따라 달라진단다. 아침·낮에 합치면 <b>☀ 해의 모습</b>, 저녁·밤에 합치면 <b>🌙 달의 모습</b>이 돼.');
+  await say('두 타입이 섞이면 <b>💞 합체기</b>도 쓸 수 있고, Lv30에 마음이 더 통하면 <b>✦ 각성</b>해. 그리고 언제든 <b>✂️ 다시 나눌</b> 수도 있으니 마음껏 실험해 보렴!');}
+ while(true){const i=await choose(['🧬 합성하기','✂️ 다시 나누기','📖 합성 레시피','나가기'],'합성 박사: 무엇을 해 볼까?',{cols:2});
+  if(i===0)await fuseFlow();else if(i===1)await splitFlow();else if(i===2)await recipeBook();else return;}}
+async function fuseFlow(){
  if(G.party.length<2){await say('합성 박사: 파티에 몬스터가 두 마리 이상 있어야 해.');return;}
  const okF=x=>!x.h&&!L[x.l].boss&&x.s===1&&x.lv>=10&&(x.fr||0)>=60;
  if(G.party.filter(okF).length<2){const why=G.party.map(x=>x.h?`${mName(x)}: 이미 합성함`:x.s>1?`${mName(x)}: 이미 진화함 (진화 전만 가능)`:x.lv<10?`${mName(x)}: Lv${x.lv} (Lv10 필요)`:(x.fr||0)<60?`${mName(x)}: 친밀도 ${frText(x)} (♥♥♥ 필요)`:`${mName(x)}: 준비 완료 ✅`).join('<br>');
@@ -906,14 +997,34 @@ async function lab(){
  const b=await pickParty(`머리: ${mName(G.party[a])} · <b>몸</b>(모습이 될 쪽)은?`,true,[a],okF);if(b<0)return;
  const A=G.party[a],Bm=G.party[b],hd=headOf(A);
  if(hd.l===Bm.l&&!Bm.h){await say('합성 박사: 같은 계열끼리는 합성해도 변화가 없어. 다른 계열을 골라 봐!');return;}
- const nm={l:Bm.l,s:Bm.s,h:{l:hd.l,s:hd.s},lv:Math.min(A.lv,Bm.lv),shiny:Bm.shiny,fr:Math.max(A.fr||0,Bm.fr||0)};
- const c=await choose(['합성한다!','그만둔다'],`${monHTML(nm,'big')}<b>${mName(nm)}</b> ${tChips(nm)} Lv${nm.lv}${fspec(nm)?' <span class="boost">✨ 특별한 조합!</span>':''}<br><span class="dim">${mName(A)} + ${mName(Bm)} → 새 몬스터 · 다시 합성할 수 없어요<br>기술: ${mMoves(nm).join(', ')}</span>`,{cols:2,def:1});
+ const fm=formNow(),fo=fm==='sun'?'moon':'sun';const nm={l:Bm.l,s:Bm.s,h:{l:hd.l,s:hd.s},lv:Math.min(A.lv,Bm.lv),shiny:Bm.shiny,fr:Math.max(A.fr||0,Bm.fr||0),f:fm};const ns=stats(nm),cb=comboOf(nm);
+ const c=await choose(['합성한다!','그만둔다'],`${monHTML(nm,'big')}<b>${mName(nm)}</b> ${tChips(nm)} Lv${nm.lv}${fspec(nm)?' <span class="boost">✨ 특별한 조합!</span>':''}<br><span class="dim">${mName(A)} + ${mName(Bm)} → 새 몬스터<br>HP ${ns.maxhp} · 공격 ${ns.atk} · 방어 ${ns.def} · 속도 ${ns.spd}</span><br>${FORM[fm].i} 지금은 ${PK[realPhase()]}이라서 <b>${FORM[fm].n}</b>이 돼요! <span class="dim">(${FORM[fm].w}에 더 강해요 · ${FORM[fo].w}에 합성하면 ${FORM[fo].n})</span>${cb?`<br>💞 합체기 <b>${josa(cb,'을를')}</b> 쓸 수 있어요!`:''}<br><span class="dim">기술: ${mMoves(nm).join(', ')}<br>✂️ 나중에 박사에게 오면 다시 둘로 나눌 수 있어요.</span>`,{cols:2,def:1});
  if(c!==0)return;
  fuseFlash=performance.now();await sleep(900);
- const m={...nm,exp:0};m.hp=stats(m).maxhp;const lo=Math.min(a,b);G.party.splice(Math.max(a,b),1);G.party.splice(lo,1);G.party.splice(lo,0,m);
- G.flags.fused=1;const isNew=reg(m);
+ const strip=x=>{const c={...x};delete c.par;return c;};const m={...nm,exp:0,par:[strip(A),strip(Bm)]};m.hp=stats(m).maxhp;const lo=Math.min(a,b);G.party.splice(Math.max(a,b),1);G.party.splice(lo,1);G.party.splice(lo,0,m);
+ G.flags.fused=1;misEvent('fuse');const isNew=reg(m);
  await say(`${monHTML(m,'big')}짜잔! ${josa(mName(m),'이가')} 태어났다!${isNew?` <span class="boost">(합성 도감 등록: ${fdexCount()}종)</span>`:''}`);
  await checkStickers();save();}
+async function splitFlow(){
+ const t=await pickParty('✂️ 누구를 다시 둘로 나눌까? <span class="dim">(합성한 몬스터만)</span>',true,[],x=>!!x.h&&!x.forced);if(t<0)return;
+ const m=G.party[t];
+ const pars=m.par?m.par.map(x=>({...x})):[mk(m.h.l,m.lv,m.h.s),mk(m.l,m.lv,m.s)];
+ pars.forEach(x=>{x.lv=Math.max(x.lv,m.lv);x.exp=0;x.fr=Math.max(x.fr||0,m.fr||0);x.pp={};delete x.par;x.hp=stats(x).maxhp;});
+ const c=await choose(['나눈다','그만둔다'],`${monHTML(m,'big')}<b>${josa(mName(m),'을를')}</b> 나누면…<br>${pars.map(x=>monHTML(x,'mini')+'<b>'+mName(x)+'</b> Lv'+x.lv).join(' + ')}<br><span class="dim">레벨과 친밀도는 그대로 남아요. 합성몬의 이름과 각성은 사라져요.</span>`,{cols:2,def:1});
+ if(c!==0)return;
+ fuseFlash=performance.now();await sleep(900);
+ G.party.splice(t,1,pars[0]);let msg='';
+ if(G.party.length<6)G.party.splice(t+1,0,pars[1]);else{G.box.push(pars[1]);msg=`<br><span class="dim">파티가 가득 차서 ${josa(mName(pars[1]),'은는')} 보관함으로 갔어요.</span>`;}
+ pars.forEach(reg);sfx('heal');G.stats.split++;misEvent('fuse');
+ await say(`${pars.map(x=>monHTML(x,'mini')).join('')}${josa(mName(pars[0]),'과와')} ${josa(mName(pars[1]),'이가')} 다시 둘이 되었다! 둘 다 기분이 좋아 보여.${msg}`);
+ await checkStickers();save();}
+const RHINT={'0_1':'불씨너구리 + 바닷가의 뿔 달린 친구 → 김이 모락모락','1_2':'뿔물범 + 숲속의 푸른 곰 친구 → 연못에 동동','0_2':'이끼곰 + 꼬리에 불이 붙은 친구 → 가을 숲 색깔','3_6':'찌릿다람 + 밤하늘을 나는 어둠 친구','5_11':'해님사자 + 설산을 뛰노는 하얀 친구','4_7':'반짝나방 + 안개 속의 졸린 어둠 친구','10_13':'굴러딜로 + 화산의 뜨거운 돼지 친구','3_12':'찌릿다람 + 밤 설산의 부엉이 친구'};
+const rFound=k=>Object.keys(G.fdex).some(f=>{const q=f.split('_').map(Number);return [q[0],q[2]].sort((a,b)=>a-b).join('_')===k;});
+const rCount=()=>Object.keys(FUSE).filter(rFound).length;
+async function recipeBook(){const ks=Object.keys(FUSE);
+ await say(`📖 <b>합성 레시피</b> ${rCount()}/${ks.length}<span class="dim"> · 특별한 조합을 찾으면 전용 모습이 돼요!</span><div class="rcp">${ks.map(k=>{const ok=rFound(k);const [x,y]=k.split('_').map(Number);
+  return `<span class="mon ${ok?'':'sil'}"><img src="img/f_${k}.webp" alt=""></span><div><b>${ok?FUSE[k].n:'???'}</b><br><small>${ok?`${lname(x,1)} + ${lname(y,1)}`:'힌트: '+RHINT[k]}</small></div>`;}).join('')}</div>`);}
+
 
 /* ================= 그리기 ================= */
 const TH={
@@ -923,7 +1034,8 @@ const TH={
  snow:{g:'#eef3f8',gs:'#d4e0ea',e:'#d4e6ee',es:'#8fb8cc',tree:'pine'},
  volcano:{g:'#57403d',gs:'#6e5350',e:'#664642',es:'#3a2624',tree:'basalt'},
  sea:{g:'#e6d7a0',gs:'#cdbd82',e:'#4a8fd6',es:'#4a9440',tree:'rock'},
- ice:{g:'#d8ebf5',gs:'#b8d6e8',e:'#c6e2f0',es:'#8fbfd8',tree:'ice'}};
+ ice:{g:'#d8ebf5',gs:'#b8d6e8',e:'#c6e2f0',es:'#8fbfd8',tree:'ice'},
+ tower:{g:'#4d4262',gs:'#5f5476',e:'#62487e',es:'#8a6cb0',tree:'gear'}};
 let rDraw=null;const R=(c,x,y,w,h)=>{if(rDraw)return rDraw(c,x,y,w,h);ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
 function drawTile(c,x,y,tx,ty,th){const T=TH[th],p=realPhase(),lit=p==='night'||p==='evening';
  const ground=()=>{R(T.g,x,y,16,16);R(T.gs,x+3,y+5,1,1);R(T.gs,x+11,y+11,1,1);R(T.gs,x+8,y+2,1,1);};
@@ -943,7 +1055,9 @@ function drawTile(c,x,y,tx,ty,th){const T=TH[th],p=realPhase(),lit=p==='night'||
  case 'l':{ground();R('#f4f4f4',x+5,y+8,6,8);R('#3a3f4a',x+4,y+4,8,4);R(lit?'#ffe066':'#cfe8ff',x+5,y+5,6,2);R('#e8332a',x+4,y+2,8,2);R('#e8332a',x+6,y+1,4,1);if(lit&&(frame>>4)%2){R('rgba(255,230,110,.35)',x-6,y+4,10,3);R('rgba(255,230,110,.35)',x+12,y+4,10,3);}break;}
  case 'O':ground();R('#3a2f2a',x+2,y+3,12,13);R('#1a1412',x+4,y+5,8,11);break;
  case '$':{ground();if(!(G.picked||{})[G.map+tx+'_'+ty]){const on=(frame>>4)%2;R('#fff7a0',x+7,y+4+on,2,7);R('#fff7a0',x+4,y+6+on,8,2);R('#ffffff',x+7,y+6+on,2,2);}break;}
- case 'T':{if(T.tree==='ice'){R(T.e,x,y,16,16);R('#a8d8f0',x+3,y+3,4,12);R('#e2f6ff',x+4,y+4,2,9);R('#a8d8f0',x+9,y+6,4,9);R('#e8f8ff',x+10,y+7,2,6);R('#7fb8d8',x+2,y+14,12,2);break;}
+ case 'C':{R(T.g,x,y,16,16);const on=(frame>>4)%2;R('#8a6a2a',x+1,y,14,16);R('#d9b45a',x+2,y+1,12,14);R('#fff3c4',x+4,y+3,8,10);R('#3a2f4a',x+7,y+4,2,5);R('#3a2f4a',x+8,y+8,3,1);if(on)R('rgba(255,240,170,.35)',x-2,y-2,20,20);break;}
+ case 'T':{if(T.tree==='gear'){R('#2e2740',x,y,16,16);R('#3c3352',x+1,y+1,14,6);R('#b8913e',x+5,y+6,6,6);R('#d9b45a',x+6,y+7,4,4);R('#2e2740',x+7,y+8,2,2);R('#b8913e',x+7,y+4,2,2);R('#b8913e',x+7,y+12,2,2);R('#b8913e',x+3,y+8,2,2);R('#b8913e',x+11,y+8,2,2);break;}
+  if(T.tree==='ice'){R(T.e,x,y,16,16);R('#a8d8f0',x+3,y+3,4,12);R('#e2f6ff',x+4,y+4,2,9);R('#a8d8f0',x+9,y+6,4,9);R('#e8f8ff',x+10,y+7,2,6);R('#7fb8d8',x+2,y+14,12,2);break;}
   if(T.tree==='rock'||T.tree==='basalt'){R(T.e,x,y,16,16);const a=T.tree==='rock'?['#8f847c','#6c625b','#a89e96']:['#3a2c2c','#2a1e1e','#5a4444'];R(a[0],x+1,y+3,14,12);R(a[0],x+3,y+1,10,14);R(a[1],x+9,y+8,6,7);R(a[2],x+4,y+3,4,3);break;}
   R(th==='snow'?T.g:'#7cc463',x,y,16,16);
   if(T.tree==='pine'){R('#6b4a2c',x+7,y+12,2,4);R('#2f6a4a',x+5,y+1,6,4);R('#2f6a4a',x+3,y+5,10,4);R('#2f6a4a',x+1,y+9,14,4);R('#fff',x+6,y+1,4,1);R('#fff',x+4,y+5,4,1);R('#fff',x+2,y+9,5,1);break;}
@@ -955,6 +1069,12 @@ function drawTile(c,x,y,tx,ty,th){const T=TH[th],p=realPhase(),lit=p==='night'||
   const g=on?(r.kind==='epic'?'#fff3a0':'#ff5a7a'):'#7a7f90';R(g,x+6,y+1,4,5);if(on&&(frame>>4)%2){R(g,x+5,y+2,6,3);}break;}
  default:{R('#efe4c8',x,y,16,16);R('#c9bb98',x,y+14,16,2);const col=c==='H'?'#c84a3c':c==='F'?'#8a5cc8':'#3a78c8';R(col,x+3,y+1,10,2);R('#5e3c20',x+4,y+3,8,13);R('#8a5a34',x+5,y+4,6,12);R('#ffd25a',x+10,y+10,1,2);
   if(c>='1'&&c<='7'&&G.badges.includes(+c-1))R('#ffd25a',x+7,y+6,2,2);}}}
+const folImgs={};function folImg(m){const u=fspec(m)&&fspec(m).art?`img/f_${fkey(m)}.webp`:imgURL(m.l,m.s);if(!folImgs[u]){const im=new Image();im.src=u;folImgs[u]=im;}return folImgs[u];}
+function folPos(cx,cy,now){if(SET.follow===false||!G||!G.party.length||G.surf||FOL.map!==G.map)return null;const t=P.moving?P.t:1;const fx=FOL.ox+(FOL.x-FOL.ox)*t,fy=FOL.oy+(FOL.y-FOL.oy)*t;
+ if(Math.abs(fx-G.px)<.01&&Math.abs(fy-G.py)<.01&&!P.moving)return null;const im=folImg(G.party[0]);if(!im.complete||!im.naturalWidth)return null;
+ const bob=P.moving?(P.step?-1:0):(Math.sin(now/320)>0?-1:0);return{x:Math.round(fx*16-cx),y:Math.round(fy*16-cy),im,bob,m:G.party[0]};}
+function drawFol(f){const r=f.im.naturalWidth/f.im.naturalHeight,h=17,w=Math.min(20,h*r);R('rgba(0,0,0,.18)',f.x+3,f.y+13,10,2);
+ if(f.m.f||f.m.aw){ctx.save();ctx.shadowColor=f.m.aw?'#ff4d6d':FORM[f.m.f].c;ctx.shadowBlur=4;}ctx.drawImage(f.im,f.x+8-w/2,f.y+15-h+f.bob,w,h);if(f.m.f||f.m.aw)ctx.restore();}
 function drawPlayer(x,y,dir,step){const pp=PEOPLE[(G&&G.hero)||'suho'];
  if(G&&G.surf&&!P.moving||G&&G.surf){R('rgba(0,0,0,.15)',x+1,y+14,14,2);R('#3a87dc',x+1,y+9,14,6);R('#bfe6ff',x+3,y+12,10,2);R('#3a87dc',x+12,y+6,3,4);R('#fff',x,y+14,3,1);R('#fff',x+13,y+14,3,1);drawPerson(pp,x,y-3,dir,0,false);R('#3a87dc',x+1,y+9,14,4);R('#2a6fbf',x+5,y+10,2,1);return;}
  drawPerson(pp,x,y,dir,step,P.moving);}
@@ -974,17 +1094,17 @@ function drawWorld(now){const m=map();ctx.save();ctx.scale(2,2);
  const cx=clamp(px+8-80,0,Math.max(0,m.w*16-160)),cy=clamp(py+8-72,0,Math.max(0,m.h*16-144));
  const x0=Math.floor(cx/16),y0=Math.floor(cy/16);
  for(let ty=y0;ty<=y0+9;ty++)for(let tx=x0;tx<=x0+10;tx++)drawTile(tileAt(tx,ty),Math.round(tx*16-cx),Math.round(ty*16-cy),tx,ty,m.theme);
- drawNPCs(cx,cy);const sx=Math.round(px-cx),sy=Math.round(py-cy);drawPlayer(sx,sy,G.dir,P.step);
+ drawNPCs(cx,cy);const sx=Math.round(px-cx),sy=Math.round(py-cy);const fol=folPos(cx,cy,now);if(fol&&fol.y<=sy)drawFol(fol);drawPlayer(sx,sy,G.dir,P.step);if(fol&&fol.y>sy)drawFol(fol);
  const ct=tileAt(G.px,G.py);if((ct===','||ct===';')&&!P.moving&&m.theme!=='cave'){R(ct===';'?'#62ae90':TH[m.theme].e,sx+3,sy+13,10,3);}
  tint(sx+8,sy+8);
  if(trans){const k=clamp((now-trans)/550,0,1);for(let i=0;i<9;i++){const w=160*clamp(k*1.6-i*.06,0,1);R('#111',i%2?160-w:0,i*16,w,16);}}
  if(fuseFlash&&now-fuseFlash<900){const a=Math.sin((now-fuseFlash)/900*Math.PI);R(`rgba(220,190,255,${a*.85})`,0,0,160,144);}
  ctx.restore();drawWeather(now);}
 const SKY={morning:['#ffd9a8','#fff0d6'],day:['#8fd0ff','#e0f4ff'],evening:['#f08a5a','#ffcf9a'],night:['#141a3c','#2e3770']};
-const GROUND={sea:['#5fa8e6','#3b78c0'],ice:['#dbeefa','#a9cde6'],meadow:['#8ccc6e','#6aac52'],beach:['#9fd6a8','#6db88a'],cave:['#7a6c64','#5e534c'],snow:['#e4eef5','#bcd2e0'],volcano:['#6e4a44','#4e322e']};
+const GROUND={tower:['#5a4674','#3e2f56'],sea:['#5fa8e6','#3b78c0'],ice:['#dbeefa','#a9cde6'],meadow:['#8ccc6e','#6aac52'],beach:['#9fd6a8','#6db88a'],cave:['#7a6c64','#5e534c'],snow:['#e4eef5','#bcd2e0'],volcano:['#6e4a44','#4e322e']};
 function drawBattle(now){const p=phase(),s=SKY[p],th=map().theme,gr=GROUND[th];
- const g=ctx.createLinearGradient(0,0,0,170);g.addColorStop(0,th==='cave'||th==='ice'?(th==='ice'?'#2a3a58':'#2a2430'):s[0]);g.addColorStop(1,th==='cave'||th==='ice'?(th==='ice'?'#5a7898':'#4a3f48'):s[1]);ctx.fillStyle=g;ctx.fillRect(0,0,320,170);
- if(p==='night'&&th!=='cave'&&th!=='ice'){ctx.fillStyle='#fff';for(let i=0;i<24;i++)ctx.fillRect((i*67)%320,(i*29)%110,2,2);ctx.fillStyle='#f4f0c8';ctx.beginPath();ctx.arc(270,30,12,0,7);ctx.fill();}
+ const g=ctx.createLinearGradient(0,0,0,170);g.addColorStop(0,th==='tower'?'#1e1830':th==='cave'||th==='ice'?(th==='ice'?'#2a3a58':'#2a2430'):s[0]);g.addColorStop(1,th==='tower'?'#4a3a66':th==='cave'||th==='ice'?(th==='ice'?'#5a7898':'#4a3f48'):s[1]);ctx.fillStyle=g;ctx.fillRect(0,0,320,170);
+ if(p==='night'&&th!=='cave'&&th!=='ice'&&th!=='tower'){ctx.fillStyle='#fff';for(let i=0;i<24;i++)ctx.fillRect((i*67)%320,(i*29)%110,2,2);ctx.fillStyle='#f4f0c8';ctx.beginPath();ctx.arc(270,30,12,0,7);ctx.fill();}
  if(B&&B.o.raid&&B.o.raid.kind==='epic'){ctx.fillStyle='#fff8d8';ctx.beginPath();ctx.arc(250,40,22,0,7);ctx.fill();ctx.fillStyle='rgba(255,248,216,.25)';ctx.beginPath();ctx.arc(250,40,34,0,7);ctx.fill();}
  const w=weather();if(w==='비'||w==='폭풍'){ctx.fillStyle='rgba(60,70,90,.35)';ctx.fillRect(0,0,320,170);}
  ctx.fillStyle=gr[0];ctx.fillRect(0,150,320,138);ctx.fillStyle=gr[1];ctx.fillRect(0,150,320,4);
@@ -1068,7 +1188,7 @@ function sfx(n){const c=AU.ctx;if(!c)return;const t=c.currentTime+.01,o=AU.fx;
  case 'enc':for(let i=0;i<8;i++)tone(1400-i*130,t+i*.04,.05,'square',.14,o);break;}}
 function wantedSong(){if(mode==='title'||!G)return'title';
  if(mode==='battle'&&B)return B.o.myth?'moon':B.o.raid?(B.o.raid.kind==='story'?'moon':'raid'):B.o.who==='nox'?'nox':B.o.who==='grunt'?'shadow':B.o.trainer?'gym':'wild';
- const m=map();if(m.enc||m.wenc)return ({meadow:'meadow',beach:'beach',cave:'cave',snow:'snow',volcano:'volcano',sea:'beach',ice:'snow'}[m.theme]||'meadow');
+ const m=map();if(m.enc||m.wenc)return ({meadow:'meadow',beach:'beach',cave:'cave',snow:'snow',volcano:'volcano',sea:'beach',ice:'snow',tower:'moon'}[m.theme]||'meadow');
  return realPhase();}
 async function soundMenu(){
  while(true){const i=await choose([AU.on?'소리 끄기':'소리 켜기',{label:'음량 −',disabled:AU.vol<=.11},{label:'음량 +',disabled:AU.vol>=.99},'닫기'],`소리 설정 · ${AU.on?'켜짐':'꺼짐'} · 음량 ${Math.round(AU.vol*10)}/10<br><span class="dim">아이폰은 무음 모드에서는 소리가 나지 않아요.</span>`,{cols:2});
@@ -1083,20 +1203,20 @@ const STK=[
  ['badge1','🏅','첫 배지',()=>G.badges.length>=1],['badge6','👑','시계 조각 6개',()=>main6()],['badge7','🌊','파도 배지',()=>G.badges.includes(6)],['raid','🌕','레이드 승리',()=>Object.keys(G.raids).length>=1],
  ['shiny','✨','반짝이 발견',()=>G.stats.shiny>=1],['pet10','💗','쓰다듬기 10번',()=>G.stats.pet>=10],['snack5','🍓','간식 5번',()=>G.stats.snack>=5],
  ['night','🌙','밤에 잡기',()=>G.stats.nightCatch>=1],['rain','☔','비 올 때 잡기',()=>G.stats.rainCatch>=1],
- ['lv20','💪','레벨 20',()=>G.party.concat(G.box).some(m=>m.lv>=20)],['nick','🏷️','이름 지어 주기',()=>G.stats.nick>=1],['gift3','🎁','선물 3번',()=>G.stats.gift>=3],['hero','🏆','하루섬의 영웅',()=>!!G.flags.ending],['surf','🐬','물결타기',()=>!!G.flags.surfed],['isle','🗼','등대섬 도착',()=>!!G.flags.isle],['god','🌅','하루님의 이음이',()=>!!G.flags.god],['myth1','🌟','환상의 몬스터',()=>Object.keys(G.myth||{}).length>=1],['myth3','🕰️','하루 시계의 노래',()=>Object.keys(G.myth||{}).length>=3],['nox','🦹','녹스 이기기',()=>!!G.flags.nox1]];
-function ensure(){G.stats=Object.assign({catch:0,pet:0,snack:0,evo:0,shiny:0,nightCatch:0,rainCatch:0,nick:0,gift:0},G.stats||{});G.stickers=G.stickers||{};G.items.snack=G.items.snack||0;}
+ ['lv20','💪','레벨 20',()=>G.party.concat(G.box).some(m=>m.lv>=20)],['nick','🏷️','이름 지어 주기',()=>G.stats.nick>=1],['gift3','🎁','선물 3번',()=>G.stats.gift>=3],['hero','🏆','하루섬의 영웅',()=>!!G.flags.ending],['surf','🐬','물결타기',()=>!!G.flags.surfed],['isle','🗼','등대섬 도착',()=>!!G.flags.isle],['god','🌅','하루님의 이음이',()=>!!G.flags.god],['myth1','🌟','환상의 몬스터',()=>Object.keys(G.myth||{}).length>=1],['myth3','🕰️','하루 시계의 노래',()=>Object.keys(G.myth||{}).length>=3],['nox','🦹','녹스 이기기',()=>!!G.flags.nox1],['split','✂️','다시 나누기',()=>G.stats.split>=1],['combo','💞','합체기 쓰기',()=>G.stats.combo>=1],['awake','✦','합성 각성',()=>G.stats.awake>=1],['recipe8','📖','레시피 8개 완성',()=>rCount()>=8],['freed','🕊️','강제 합성 풀어 주기',()=>G.stats.freed>=1],['trade','🤝','형제 교환',()=>G.stats.trade>=1],['mission','📋','오늘의 미션 완료',()=>G.stats.misAll>=1],['tower','🗝️','시계탑 꼭대기',()=>!!G.flags.tower2],['rival','⚔️','라이벌 녹스 이기기',()=>G.stats.rival>=1]];
+function ensure(){G.stats=Object.assign({catch:0,pet:0,snack:0,evo:0,shiny:0,nightCatch:0,rainCatch:0,nick:0,gift:0,split:0,combo:0,awake:0,freed:0,trade:0,misAll:0,rival:0},G.stats||{});G.stickers=G.stickers||{};G.items.snack=G.items.snack||0;}
 async function checkStickers(){for(const [id,ic,nm,f] of STK){if(!G.stickers[id]&&f()){G.stickers[id]=1;jingle('catch');
  await say(`<span class="stk">${ic}</span> 스티커를 받았어! <b>${nm}</b><br><span class="dim">메뉴 → 스티커북에서 볼 수 있어요 (${Object.keys(G.stickers).length}/${STK.length})</span>`);}}}
 async function stickerBook(){await say(`<b>스티커북</b> ${Object.keys(G.stickers).length}/${STK.length}<div class="stkg">${STK.map(([id,ic,nm])=>`<div class="${G.stickers[id]?'':'no'}"><span>${G.stickers[id]?ic:'❔'}</span><small>${nm}</small></div>`).join('')}</div>`);}
 const frText=m=>{const n=Math.ceil((m.fr||0)/20);return '<span class="fr">'+'♥'.repeat(n)+'</span><span class="dim">'+'♡'.repeat(5-n)+'</span>';};
 const HEARTS='<i class="hearts" aria-hidden="true"><b>♥</b><b>♥</b><b>♥</b><b>♥</b></i>';
 function cry(m){const c=AU.ctx;if(!c)return;const t=c.currentTime+.02,f=(260+(m.l*53)%480)*(1-.12*((m.s||1)-1)),up=m.l%2?1.26:.8;tone(f,t,.11,'square',.16,AU.fx);tone(f*up,t+.12,.16,'triangle',.3,AU.fx);if(m.l%3===0)tone(f*1.5,t+.27,.1,'square',.12,AU.fx);}
-async function pet(m){m.fr=Math.min(100,(m.fr||0)+2);G.stats.pet++;cry(m);
+async function pet(m){m.fr=Math.min(100,(m.fr||0)+2);G.stats.pet++;misEvent('pet');cry(m);
  const ln=['기분 좋은 듯 눈을 감았어!','몸을 비비며 좋아해!','신이 나서 폴짝 뛰었어!','방긋 웃었어!','더 쓰다듬어 달래!'];
- await say(`<span class="petw">${monHTML(m,'big')}${HEARTS}</span>${josa(mName(m),'은는')} ${ln[rnd(0,ln.length-1)]}<br>친밀도 ${frText(m)}`);await checkStickers();save();}
+ await say(`<span class="petw">${monHTML(m,'big')}${HEARTS}</span>${josa(mName(m),'은는')} ${ln[rnd(0,ln.length-1)]}<br>친밀도 ${frText(m)}`);if(canAwake(m))await awaken(m,false,true);await checkStickers();save();}
 async function snack(m){if(!G.items.snack){await say('간식이 없어요. 쉼터 상점에서 살 수 있어요. (20원)');return;}
- G.items.snack--;m.fr=Math.min(100,(m.fr||0)+10);m.hp=Math.min(stats(m).maxhp,m.hp+10);G.stats.snack++;cry(m);sfx('heal');
- await say(`<span class="petw">${monHTML(m,'big')}${HEARTS}</span>🍓 냠냠! ${josa(mName(m),'은는')} 맛있게 먹었어!<br>친밀도 ${frText(m)} <span class="dim">· HP 10 회복 · 남은 간식 ${G.items.snack}개</span>`);await checkStickers();save();}
+ G.items.snack--;m.fr=Math.min(100,(m.fr||0)+10);m.hp=Math.min(stats(m).maxhp,m.hp+10);G.stats.snack++;misEvent('snack');cry(m);sfx('heal');
+ await say(`<span class="petw">${monHTML(m,'big')}${HEARTS}</span>🍓 냠냠! ${josa(mName(m),'은는')} 맛있게 먹었어!<br>친밀도 ${frText(m)} <span class="dim">· HP 10 회복 · 남은 간식 ${G.items.snack}개</span>`);if(canAwake(m))await awaken(m,false,true);await checkStickers();save();}
 const cleanNick=s=>(s||'').replace(/[<>&"'`\\]/g,'').trim().slice(0,8);
 function askText(prompt,def,o={}){return new Promise(res=>{clearBox();msgEl.innerHTML=prompt;optsEl.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
  const inp=document.createElement('input');inp.className='nick';inp.maxLength=o.max||8;inp.value=def||'';inp.setAttribute('aria-label',o.ph||'새 이름');inp.placeholder=o.ph||'최대 8글자';
@@ -1106,6 +1226,22 @@ function askText(prompt,def,o={}){return new Promise(res=>{clearBox();msgEl.inne
  optsEl.append(inp,mk_('좋아!',1),mk_('취소',0));input.handler=()=>{};setTimeout(()=>inp.focus(),60);});}
 async function nickname(m){const v=await askText(`${monHTML(m,'mini')} <b>${mName(m)}</b>에게 어떤 이름을 지어 줄까?<br><span class="dim">비워 두면 원래 이름으로 돌아가요.</span>`,m.nick||'');
  if(v===null)return;const n=cleanNick(v);m.nick=n||undefined;if(n){G.stats.nick++;cry(m);await say(`${monHTML(m,'big')}이제부터 이 친구의 이름은 <b>${n}</b>!`);}else await say('원래 이름으로 돌아갔어요.');await checkStickers();save();}
+const MISSIONS=[
+ {id:'catch3',t:'몬스터 3마리 잡기',n:3,ev:'catch'},{id:'rainC',t:'☂ 비 올 때 몬스터 잡기',n:1,ev:'catch',f:()=>weather()==='비'},
+ {id:'nightC',t:'🌙 밤에 몬스터 잡기',n:1,ev:'catch',f:()=>realPhase()==='night'},{id:'mornC',t:'🌅 아침에 몬스터 잡기',n:1,ev:'catch',f:()=>realPhase()==='morning'},
+ {id:'waterC',t:'💧 물 타입 몬스터 잡기',n:1,ev:'catch',f:d=>mTypes(d).includes('물')},{id:'fireC',t:'🔥 불 타입 몬스터 잡기',n:1,ev:'catch',f:d=>mTypes(d).includes('불')},
+ {id:'grassC',t:'🌿 풀 타입 몬스터 잡기',n:1,ev:'catch',f:d=>mTypes(d).includes('풀')},{id:'win5',t:'⚔️ 배틀 5번 이기기',n:5,ev:'win'},
+ {id:'pet5',t:'💗 몬스터 5번 쓰다듬기',n:5,ev:'pet'},{id:'snack2',t:'🍓 간식 2번 주기',n:2,ev:'snack'},{id:'fuse1',t:'🧬 합성하거나 나누기',n:1,ev:'fuse'},
+ {id:'super3',t:'⭐ "효과가 굉장했다" 3번',n:3,ev:'super'},{id:'lvup3',t:'💪 레벨 3번 올리기',n:3,ev:'lvup'}];
+const MREW=[['money',150,'150원'],['ball',3,'포획구슬 ×3'],['snack',2,'🍓 간식 ×2'],['candy',1,'🍬 기력 사탕'],['moon',1,'달빛구슬']];
+function ensureMis(){const t=todayStr();if(G.mis&&G.mis.d===t)return;let h=0;for(const ch of t+(G.name||''))h=(h*31+ch.charCodeAt(0))>>>0;
+ const ids=[];let k=0;while(ids.length<3&&k<50){const m=MISSIONS[(h+k*7)%MISSIONS.length];k++;if(!ids.includes(m.id))ids.push(m.id);}
+ G.mis={d:t,list:ids.map(id=>({id,c:0,done:0})),all:0};}
+function misEvent(ev,data){if(!G)return;try{ensureMis();for(const x of G.mis.list){if(x.done)continue;const M=MISSIONS.find(q=>q.id===x.id);if(!M||M.ev!==ev||(M.f&&!M.f(data)))continue;
+  x.c++;if(x.c>=M.n){x.done=1;const r=MREW[(G.mis.list.indexOf(x)+day())%MREW.length];if(r[0]==='money')G.money+=r[1];else G.items[r[0]]=(G.items[r[0]]||0)+r[1];sfx('lvup');toast(`📋 미션 완료! ${M.t} → ${r[2]}`,3200);}}
+  if(!G.mis.all&&G.mis.list.every(x=>x.done)){G.mis.all=1;G.items.star=(G.items.star||0)+1;G.stats.misAll++;setTimeout(()=>toast('🎉 오늘의 미션 모두 완료! 보너스 별의조각 ×1',3500),3300);}}catch(e){}}
+async function missionView(){ensureMis();const L_=G.mis.list.map(x=>{const M=MISSIONS.find(q=>q.id===x.id);return `<div><span>${x.done?'✅':'⬜'} ${M.t}</span><span class="${x.done?'ok':''}">${Math.min(x.c,M.n)}/${M.n}</span></div>`;}).join('');
+ await say(`📋 <b>오늘의 미션</b> <span class="dim">(매일 바뀌어요 · 완료하면 바로 선물!)</span><div class="misl">${L_}</div>${G.mis.all?'<br>🎉 모두 완료! 내일 또 만나요.':'<br><span class="dim">3개를 다 하면 별의조각 보너스!</span>'}`);}
 function todayStr(){const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;}
 async function dailyGift(){const t=todayStr();if(G.lastGift===t)return;G.lastGift=t;G.stats.gift++;const moon=G.stats.gift%3===0;G.items.ball+=3;G.items.snack+=2;if(moon)G.items.moon++;sfx('heal');
  await say(`🎁 합성 박사: 오늘도 와 줬구나! 선물이야.<br><b>포획구슬 ×3 · 간식 ×2${moon?' · 달빛구슬 ×1':''}</b>`);await checkStickers();save();}
@@ -1117,12 +1253,13 @@ function speak(t){if(!SET.tts||!t||!('speechSynthesis' in window))return;try{spe
 async function toggleFS(){const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){await (d.exitFullscreen||d.webkitExitFullscreen).call(d);}else{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)throw 0;await f.call(el);}}catch(e){toast('이 화면에서는 전체화면을 쓸 수 없어요');}}
 $('#fsb').addEventListener('click',e=>{e.stopPropagation();toggleFS();});
 async function settings(){const cyc=(v,a)=>a[(a.indexOf(v)+1)%a.length];
- while(true){const i=await choose([`걷는 속도: <b>${SPD_KO[SET.walk]}</b>`,`메시지 속도: <b>${SPD_KO[SET.msg]}</b>`,`쉬움 모드: <b>${SET.easy?'켜짐':'꺼짐'}</b>`,`읽어 주기: <b>${SET.tts?'켜짐':'꺼짐'}</b>`,`놀이 시간 알림: <b>${SET.limit?SET.limit+'분':'끄기'}</b>`,'소리 설정','전체화면','처음부터 하기','💾 저장 옮기기','닫기'],'설정 <span class="dim">(누를 때마다 바뀌어요)</span>',{cols:2});
+ while(true){const i=await choose([`걷는 속도: <b>${SPD_KO[SET.walk]}</b>`,`메시지 속도: <b>${SPD_KO[SET.msg]}</b>`,`쉬움 모드: <b>${SET.easy?'켜짐':'꺼짐'}</b>`,`읽어 주기: <b>${SET.tts?'켜짐':'꺼짐'}</b>`,`놀이 시간 알림: <b>${SET.limit?SET.limit+'분':'끄기'}</b>`,'소리 설정','전체화면','처음부터 하기','💾 저장 옮기기',`파트너 따라오기: <b>${SET.follow===false?'꺼짐':'켜짐'}</b>`,'닫기'],'설정 <span class="dim">(누를 때마다 바뀌어요)</span>',{cols:2});
   if(i===0)SET.walk=cyc(SET.walk,['slow','normal','fast']);else if(i===1)SET.msg=cyc(SET.msg,['slow','normal','fast']);else if(i===2)SET.easy=!SET.easy;
   else if(i===3){if(!('speechSynthesis' in window)){await say('이 기기에서는 읽어 주기를 쓸 수 없어요.');continue;}SET.tts=!SET.tts;setSave();if(SET.tts)speak('읽어 주기를 켰어요.');else try{speechSynthesis.cancel();}catch(e){}}
   else if(i===4){SET.limit=cyc(SET.limit,[0,20,30,45,60]);playStart=performance.now();}else if(i===5)await soundMenu();else if(i===6)toggleFS();
   else if(i===7){const c=await choose(['그만둔다','처음부터 한다'],'<b>정말 기록을 지우고 처음부터 할까?</b><br><span class="dim">몬스터, 배지, 도감, 아이템, 스티커가 모두 사라지고 되돌릴 수 없어요.</span>',{cols:2});if(c===1){const d=await choose(['아니요','네, 지울게요'],'<b>마지막 확인!</b> 정말 지울까요?',{cols:2});if(d===1)return 'restart';}}
   else if(i===8)await saveTransfer(true);
+  else if(i===9)SET.follow=SET.follow===false;
   else break;setSave();}}
 
 /* ================= 이야기 ================= */
@@ -1137,9 +1274,32 @@ async function noxEvent(n){const d=NOX[n];await npcApproach('nox','up');for(cons
 const GRUNT=['밤이 좋아, 밤이 최고야! 비켜 비켜!','그늘망토단 등장! 몬스터 대결이다!','대장님이 너를 막으래! 각오해!','쉿… 지금 밤을 멈추는 중이야. 방해하지 마!'];
 async function grunt(){const mp=map(),lv=Math.round(mp.lv[1]*(SET.easy?.85:1)),pool=mp.theme==='snow'?[6,7,12]:[6,7];
  const team=Array.from({length:rnd(1,2)},()=>mk(pool[rnd(0,pool.length-1)],Math.max(2,lv-rnd(0,2))));
+ let forced=null;if(Math.random()<.5){const fp=[3,4,5,6,7,8,9,10,11,12,13,14];const x=fp[rnd(0,fp.length-1)];let y;do{y=fp[rnd(0,fp.length-1)];}while(y===x);forced=mk(x,Math.max(3,lv),1);forced.h={l:y,s:1};forced.forced=1;forced.hp=stats(forced).maxhp;team.push(forced);}
  await npcApproach('grunt');await say(`그늘망토단 단원: ${GRUNT[rnd(0,GRUNT.length-1)]}`);
+ if(forced)await say('그늘망토단 단원: 히히, 이건 우리가 만든 <b>⛓ 강제 합성 몬스터</b>야! 마음 같은 건 필요 없다고!');
  trans=performance.now();await sleep(500);trans=0;NPCS=[];
- await battle(team,{who:'grunt',trainer:{name:'단원',title:'그늘망토단'},reward:lv*15,lose:'단원: 으앙, 졌다! 대장님한테 이를 거야~'});}
+ const res=await battle(team,{who:'grunt',trainer:{name:'단원',title:'그늘망토단'},reward:lv*15,lose:'단원: 으앙, 졌다! 대장님한테 이를 거야~'});
+ if(res==='win'&&forced){sfx('heal');fuseFlash=performance.now();await sleep(700);
+  const A={l:forced.l,s:1,h:null},Bm={l:forced.h.l,s:1,h:null};
+  await say(`${monHTML(A,'mini')}${monHTML(Bm,'mini')}⛓ 사슬이 풀렸다! 억지로 붙어 있던 ${josa(lname(A.l,1),'과와')} ${josa(lname(Bm.l,1),'이가')} 다시 둘로 나뉘어, 기쁘게 숲으로 뛰어갔다!`);
+  G.stats.freed++;if(!G.flags.freedIntro){G.flags.freedIntro=1;await say('합성 박사(무전): 잘했어! 억지로 붙인 합성은 몬스터를 아프게 한단다. <b>마음이 통해야 진짜 합성</b>이야. 그게 이음이의 합성이지!');}
+  await checkStickers();save();}}
+async function noxRival(){const t=todayStr();
+ await npcApproach('nox','up');
+ if(!G.flags.rival1){await say('녹스: …왔구나! 시계가 다시 움직이고 나서, 나도 진짜 <b>이음이</b>가 되고 싶어졌어.');await say('녹스: 이 녀석이 이제 내 파트너야. 월광늑대! 이번엔 그늘망토단 대장이 아니라 <b>너의 라이벌</b>로서 승부야!');}
+ else if(G.noxDay===t){await say('녹스: 오늘은 이미 붙었잖아! 내일 또 와. 더 강해져 있을 테니까!');NPCS=[];return;}
+ else await say(['녹스: 기다렸어, 라이벌! 오늘도 한 판!','녹스: 월광늑대랑 매일 연습했어. 이번엔 안 질 거야!','녹스: 시계탑 꼭대기는 달이 제일 잘 보여. 승부하기 딱 좋지!'][rnd(0,2)]);
+ const c=await choose(['승부한다!','나중에'],'라이벌 <b>녹스</b>와 승부할까? <span class="dim">(하루 한 번 · 매일 더 강해져요)</span>',{cols:2});if(c!==0){NPCS=[];return;}
+ const n=G.stats.rival,base=clamp(topLv()-2+Math.min(6,n),30,70);
+ const team=[mk(7,base-2),mk(6,base-2),mk(12,base-1),{...mk(15,base+1),h:null}].map(m=>{m.lv=Math.round(m.lv*(SET.easy?.9:1));m.hp=stats(m).maxhp;return m;});
+ NPCS=[];const res=await battle(team,{who:'nox',trainer:{name:'녹스',title:'라이벌'},reward:600+n*100,lose:'녹스: 크으… 역시 너야! 월광늑대, 우리 더 연습하자!'});
+ if(res==='win'){G.noxDay=t;G.stats.rival++;G.flags.rival1=1;G.items.star=(G.items.star||0)+1;await say('녹스: 다음엔 꼭 이길 거야! 이거 받아, <b>별의조각</b>이야. 너랑 승부하면 재밌어!');save();}}
+async function clockHeart(){
+ await say('<b>하루 시계의 심장</b>이 째깍째깍 빛나고 있다…');
+ if(!G.flags.heart1){G.flags.heart1=1;await say('시계가 말을 거는 것 같다… "고마워, 이음이. 해와 달, 두 마음을 이어 준 덕분에 나는 다시 뛰고 있어."');await say('"합성은 둘의 마음이 하나가 되는 일. 해의 모습도 달의 모습도 모두 소중하단다."');}
+ healAll();await say('따뜻한 빛이 몬스터들을 감쌌다. 모두 기운을 되찾았다!');
+ if(G.heartDay!==todayStr()){G.heartDay=todayStr();const r=[['star',1,'별의조각'],['moon',1,'달빛구슬'],['candy',2,'🍬 기력 사탕 ×2'],['snack',3,'🍓 간식 ×3']][day()%4];G.items[r[0]]=(G.items[r[0]]||0)+r[1];await say(`시계의 심장이 오늘의 선물을 주었다: <b>${r[2]}</b>!`);}
+ save();}
 async function ending(){
  if(!G.flags.nox3){await say('하루 시계 조각 6개가 밤하늘 아래서 반짝이고 있어…');await say('그때, 검은 망토가 휘날렸다!');if(await noxEvent(2)!=='win')return;}
  await say('조각 6개를 하루 시계에 하나씩 끼웠다… <b>째깍, 째깍…!</b>');fuseFlash=performance.now();jingle('evolve');await sleep(1000);
@@ -1154,6 +1314,7 @@ async function ending(){
  await say('녹스: …나를 기억하고 있었구나. 고마워. 이제 밤을 멈추지 않아도 돼.');
  await say('하루 시계가 다시 째깍째깍 움직이기 시작했다. 하루섬에 다시 해와 달이 번갈아 뜬다!');
  await say('합성 박사: 해냈구나! 너는 이제 하루섬의 진짜 이음이야. 녹스도 이제 우리 친구란다.');
+ await say('합성 박사: 그런데 말이야… 제단 아래로 <b>하루 시계탑</b>의 문이 열렸대! 꼭대기에서 누군가 너를 기다린다는구나.');
  jingle('win');await say('<div class="fin">🏆 하루섬의 영웅<br><b>THE END</b></div><span class="dim">하지만 모험은 계속돼! 아직 못 만난 몬스터, 새로운 합성, 보름달 레이드가 기다리고 있어.</span>');
  await checkStickers();save();}
 
