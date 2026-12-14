@@ -102,7 +102,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui
       </div>
     </div>
 <style>
-#box{position:relative;margin-top:8px;background:var(--panel);border:3px solid var(--edge);border-radius:8px;flex:none;height:clamp(130px,21svh,200px);overflow-y:auto;overscroll-behavior:contain;padding:9px 12px 10px}
+#box{position:relative;margin-top:8px;background:var(--panel);border:3px solid var(--edge);border-radius:8px;flex:none;height:clamp(120px,18svh,170px);overflow-y:auto;overscroll-behavior:contain;padding:9px 12px 10px}
 #box.wait::after{content:'▼';position:sticky;float:right;right:0;bottom:0;font-size:12px;animation:bl 1s infinite}
 @keyframes bl{50%{opacity:0}}
 #msg{min-height:22px;position:relative}
@@ -165,7 +165,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui
 .ab .b{margin-top:22px}
 #keys{color:#8d8a80;font-size:12px;text-align:center;margin-top:10px}
 @media (hover:none) and (pointer:coarse){#keys{display:none}}
-@media (max-width:600px){#keys{display:none}#wrap{padding:0 0 4px}#console{padding:5px 5px 2px;border-radius:0 0 34px 12px}#screen{padding:5px 6px 8px;border-radius:6px 6px 20px 6px}}
+@media (max-width:600px){#box{padding:7px 10px 8px}#opts{gap:5px;margin-top:6px}.opt{font-size:14px;min-height:38px;padding:4px 7px;line-height:1.25}#keys{display:none}#wrap{padding:0 0 4px}#console{padding:5px 5px 2px;border-radius:0 0 34px 12px}#screen{padding:5px 6px 8px;border-radius:6px 6px 20px 6px}}
 </style>
     <div id="box"><div id="msg">불러오는 중…</div><div id="opts"></div><div id="more" aria-hidden="true">▼ 아래로 밀면 더 있어요</div></div>
     <div id="pad">
@@ -1264,7 +1264,7 @@ function speak(t){if(!SET.tts||!t||!('speechSynthesis' in window))return;try{spe
 async function toggleFS(){const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){await (d.exitFullscreen||d.webkitExitFullscreen).call(d);}else{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)throw 0;await f.call(el);}}catch(e){toast('이 화면에서는 전체화면을 쓸 수 없어요');}}
 $('#fsb').addEventListener('click',e=>{e.stopPropagation();toggleFS();});
 async function settings(){const cyc=(v,a)=>a[(a.indexOf(v)+1)%a.length];
- while(true){const i=await choose([`걷는 속도: <b>${SPD_KO[SET.walk]}</b>`,`메시지 속도: <b>${SPD_KO[SET.msg]}</b>`,`쉬움 모드: <b>${SET.easy?'켜짐':'꺼짐'}</b>`,`읽어 주기: <b>${SET.tts?'켜짐':'꺼짐'}</b>`,`놀이 시간 알림: <b>${SET.limit?SET.limit+'분':'끄기'}</b>`,'소리 설정','전체화면','처음부터 하기','💾 저장 옮기기',`파트너 따라오기: <b>${SET.follow===false?'꺼짐':'켜짐'}</b>`,'닫기'],'설정 <span class="dim">(누를 때마다 바뀌어요)</span>',{cols:2});
+ while(true){const i=await choose([`걷는 속도: <b>${SPD_KO[SET.walk]}</b>`,`메시지 속도: <b>${SPD_KO[SET.msg]}</b>`,`쉬움 모드: <b>${SET.easy?'켜짐':'꺼짐'}</b>`,`읽어 주기: <b>${SET.tts?'켜짐':'꺼짐'}</b>`,`놀이 시간 알림: <b>${SET.limit?SET.limit+'분':'끄기'}</b>`,'소리 설정','전체화면','처음부터 하기','💾 저장 옮기기',`파트너 따라오기: <b>${SET.follow===false?'꺼짐':'켜짐'}</b>`,'닫기'],'설정 <span class="dim">(누를 때마다 바뀌어요) · 버전 12.14b</span>',{cols:2});
   if(i===0)SET.walk=cyc(SET.walk,['slow','normal','fast']);else if(i===1)SET.msg=cyc(SET.msg,['slow','normal','fast']);else if(i===2)SET.easy=!SET.easy;
   else if(i===3){if(!('speechSynthesis' in window)){await say('이 기기에서는 읽어 주기를 쓸 수 없어요.');continue;}SET.tts=!SET.tts;setSave();if(SET.tts)speak('읽어 주기를 켰어요.');else try{speechSynthesis.cancel();}catch(e){}}
   else if(i===4){SET.limit=cyc(SET.limit,[0,20,30,45,60]);playStart=performance.now();}else if(i===5)await soundMenu();else if(i===6)toggleFS();
@@ -1551,7 +1551,9 @@ run(start);
 }
 </script>
 <script>
-if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>{setInterval(()=>r.update().catch(()=>{}),30*60*1000);}).catch(()=>{});});
+ let hadCtl=!!navigator.serviceWorker.controller,rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl){hadCtl=true;return;}if(rl)return;
+  const t=document.getElementById('title');if(t&&t.style.display!=='none'){rl=true;location.reload();}else{const e=document.getElementById('toast');if(e){e.textContent='✨ 새 버전이 준비됐어요! 앱을 껐다 켜면 바뀌어요';e.style.opacity=1;setTimeout(()=>e.style.opacity=0,6000);}}});}
 </script>
 </body>
 </html>
